@@ -29,10 +29,13 @@ pub fn page() -> http.SafeHtml {
     b.void_elem("meta", [("name", "description"), ("content", "transfuse puts a Blood web app on your own Vercel account from one command. Early software for Apple silicon Macs.")])
     b.void_elem("meta", [("property", "og:title"), ("content", "Deploy Blood in one command")])
     b.void_elem("meta", [("property", "og:description"), ("content", "Your Blood web app on your own Vercel account, from one command.")])
+    b.void_elem("meta", [("property", "og:url"), ("content", "$ORIGIN/")])
+    b.void_elem("meta", [("property", "og:image"), ("content", "$ORIGIN/card.png")])
+    b.void_elem("meta", [("name", "twitter:card"), ("content", "summary_large_image")])
+    b.void_elem("link", [("rel", "canonical"), ("href", "$ORIGIN/")])
     b.void_elem("meta", [("name", "color-scheme"), ("content", "light dark")])
     b.void_elem("link", [("rel", "icon"), ("href", FAVICON)])
-    b.void_elem("link", [("rel", "preconnect"), ("href", "https://fonts.gstatic.com"), ("crossorigin", "")])
-    b.void_elem("link", [("rel", "stylesheet"), ("href", FONTS)])
+    b.raw(FONTS)
     b.raw(STYLE)
     b.close("head")
     b.open("body", [])
@@ -98,7 +101,7 @@ fn section_head(mut b: http.HtmlBuf, label: str, id: str, title: str) {
 
 fn hero(mut b: http.HtmlBuf) {
     b.open("section", [("class", "wrap hero"), ("aria-labelledby", "h1")])
-    b.elem("p", [("class", "label eyebrow rise"), ("style", "--i:0")], "Blood web apps, on Vercel")
+    b.elem("p", [("class", "label eyebrow rise"), ("style", "--i:0")], "This page is a Blood server, deployed with transfuse")
     b.elem("h1", [("id", "h1"), ("class", "display rise"), ("style", "--i:1")], "Deploy Blood in one command.")
     b.open("div", [("class", "hero__grid")])
     b.elem("p", [("class", "lead rise"), ("style", "--i:2; grid-area: lead")], "transfuse takes the Blood server in your folder and puts it online, with HTTPS, on your own Vercel account. No Dockerfile to write. No proxy to configure.")
@@ -244,7 +247,10 @@ const THEME_ICON: str = r#"<svg viewBox="0 0 24 24" aria-hidden="true"><circle c
 
 const FAVICON: str = r#"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23C8102E' fill-rule='evenodd' d='M16 2C16 2 6 13.5 6 20a10 10 0 0 0 20 0C26 13.5 16 2 16 2ZM11.5 15.5 20 21l-8.5 5.5v-3.3L15.5 21l-4-2.2Z'/%3E%3C/svg%3E"#
 
-const FONTS: str = r#"https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap"#
+const FONTS: str = r#"<style>
+@font-face { font-family: "Schibsted Grotesk"; src: url(/schibsted-grotesk.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(/jetbrains-mono.woff2) format("woff2"); font-weight: 400 700; font-display: swap; }
+</style>"#
 
 const TERMINAL: str = r#"<span class="t-prompt">$</span> <span class="t-cmd">transfuse --prod</span>
 <span class="t-out">transfuse: transfuse_demo.main on Blood 0.0.22, app port 8080

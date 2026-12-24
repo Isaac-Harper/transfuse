@@ -99,6 +99,24 @@ pub fn owner_slug(json: str) -> Option<str> {
     json_string(parts[1], "slug")
 }
 
+/// The first `https://` address in `text`, which may be bare or inside JSON.
+pub fn first_url(text: str) -> Option<str> {
+    let parts = text.split("https://")
+    if parts.len() < 2 { return .None }
+    let address = parts[1].split("\"")[0].split("\n")[0].split(" ")[0].trim()
+    if address.is_empty() { return .None }
+    .Some("https://$address")
+}
+
+/// The first public address in `vercel inspect --json`, which lists custom domains first.
+pub fn first_alias(json: str) -> Option<str> {
+    let parts = json.split("\"aliases\"")
+    if parts.len() < 2 { return .None }
+    let list = parts[1].split("]")[0].split("\"")
+    if list.len() < 3 { return .None }
+    .Some(list[1].clone())
+}
+
 /// The major number in the output of `vercel --version`.
 pub fn major_version(output: str) -> Option<u16> {
     for word in output.trim().split(" ") {

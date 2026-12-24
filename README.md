@@ -14,6 +14,7 @@ Needs `blood` and a logged-in `vercel` CLI.
 - `cli/`: the command, written in Blood
 - `site/`: the landing page and installer download, a Blood server deployed with `transfuse`
 - `scripts/release.sh`: rebuild the binary the site serves
+- `npm/`: the `transfuse-cli` package; its binary is the live download, copied in before `npm publish`
 
 ## Ship a change
 

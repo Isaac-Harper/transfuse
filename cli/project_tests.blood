@@ -104,3 +104,11 @@ test "odd names are literal and an env rule covers env files" {
     assert anchored("x[1].pem\0") == "/x\\[1\\].pem\n"
     assert first_missing_line("/.env.local\n.env*\n", ".env*\r\n") == .None
 }
+
+test "finds the deployment address and its public alias" {
+    assert first_url("https://a-b.vercel.app\n") == .Some("https://a-b.vercel.app")
+    assert first_url("{\"url\": \"https://a.vercel.app\"}") == .Some("https://a.vercel.app")
+    assert first_url("nothing") == .None
+    assert first_alias("{\"aliases\": [\n \"shop.dev\",\n \"shop.vercel.app\"\n ]}") == .Some("shop.dev")
+    assert first_alias("{\"aliases\": []}") == .None
+}

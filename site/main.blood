@@ -2,29 +2,42 @@ namespace transfuse_site
 
 const BINARY: str = "transfuse-macos-arm64"
 
+/// Vercel's edge keeps a copy for a day and drops it on the next deploy; browsers always ask again.
+const CACHE: str = "public, max-age=0, s-maxage=86400"
+
 layer Site: http.App needs { std.sys.Fs } {
     fn routes(mut b: http.RouterBuilder) fails { http.RouteConflict } {
         b.add(.Get, "/", 0)?
         b.add(.Get, "/install.sh", 1)?
         b.add(.Get, "/transfuse-macos-arm64", 2)?
+        b.add(.Get, "/card.png", 3)?
+        b.add(.Get, "/schibsted-grotesk.woff2", 4)?
+        b.add(.Get, "/jetbrains-mono.woff2", 5)?
     }
 
     fn handle(mut req: http.Request) -> http.Response {
         if http.unmatched_response(req) is .Some(answer) { return answer }
         match req.route_id {
-            1 => http.Response.text(200, install_script())
-            2 => binary()
-            _ => http.Response.html(200, page())
+            1 => cached(http.Response.text(200, install_script()))
+            2 => file("dist/$BINARY", "application/octet-stream")
+            3 => file("assets/card.png", "image/png")
+            4 => file("assets/schibsted-grotesk.woff2", "font/woff2")
+            5 => file("assets/jetbrains-mono.woff2", "font/woff2")
+            _ => cached(http.Response.html(200, page()))
         }
     }
 }
 
-fn binary() -> http.Response needs { std.sys.Fs } {
-    let read: Option<Vec<u8>> = try std.sys.Fs.read("dist/$BINARY")
+fn file(path: str, kind: str) -> http.Response needs { std.sys.Fs } {
+    let read: Option<Vec<u8>> = try std.sys.Fs.read(path)
     match read {
-        .Some(bytes) => http.Response.bytes(200, bytes.clone()),
+        .Some(bytes) => cached(http.Response.bytes(200, bytes.clone()).with_header("Content-Type", kind)),
         .None => http.Response.text(404, "not built\n"),
     }
+}
+
+fn cached(move response: http.Response) -> http.Response {
+    response.with_header("Cache-Control", CACHE)
 }
 
 pub fn main() fails { std.sys.IoError, http.RouteConflict } {

@@ -61,8 +61,39 @@ priv fn deploy(args: Arguments) needs { std.sys.Host } fails { Stop, std.sys.IoE
         command.args.push(id)
     }
     if args.prod { command.args.push("--prod") }
-    run_command(command)?
+    let url = deploy_url(command)?
+    if args.prod { check_live(url, scope)? }
     if !args.prod { say("previews ask for your Vercel login; --prod gives a public URL") }
+}
+
+/// Runs the deploy with its progress on the terminal and returns the deployment's address, which
+/// Vercel prints on stdout.
+priv fn deploy_url(move command: std.sys.Command) -> str needs { std.sys.Host } fails { Stop } {
+    command.stdout = std.sys.Stream.Capture
+    command.stderr = std.sys.Stream.Inherit
+    let ran: Option<std.sys.Output> = try std.sys.Process.run(command)
+    let .Some(output) = ran else { fail .Refused { reason: "vercel failed; its output is above" } }
+    let url = first_url(output.stdout) ?? ""
+    say("deployed $url")
+    url
+}
+
+/// Asks the public address for its front page, so "deployed" is never said over an app that errors.
+priv fn check_live(url: str, scope: Option<str>) needs { std.sys.Host } fails { Stop } {
+    if url.is_empty() { return }
+    let inspect = vercel(["inspect", url.clone(), "--json"], scope)
+    let .Some(found) = captured(inspect) else { return }
+    let .Some(address) = first_alias(found.stdout) else { return }
+    say("checking https://$address")
+    let curl = std.sys.command("curl")
+    for arg in ["-s", "-o", "/dev/null", "-w", "%{http_code}", "--max-time", "60"] { curl.args.push(arg.clone()) }
+    curl.args.push("https://$address")
+    let .Some(answer) = captured(curl) else { return }
+    let status = answer.stdout.trim()
+    if status.starts_with("5") || status == "000" {
+        fail .Refused { reason: "https://$address is deployed but not answering ($status); see why with: vercel logs $url" }
+    }
+    say("live at https://$address")
 }
 
 priv fn read_project(port_flag: Option<u16>) -> Project needs { std.sys.Host } fails { Stop, std.sys.IoError, std.Malformed } {

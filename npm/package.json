@@ -1,0 +1,12 @@
+{
+  "name": "transfuse-cli",
+  "version": "0.1.0",
+  "description": "Deploy a Blood web app to Vercel with one command",
+  "keywords": ["blood", "vercel", "deploy"],
+  "homepage": "https://transfuse.dev",
+  "license": "UNLICENSED",
+  "bin": { "transfuse": "transfuse" },
+  "files": ["transfuse"],
+  "os": ["darwin"],
+  "cpu": ["arm64"]
+}
