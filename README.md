@@ -2,6 +2,8 @@
 
 Deploys a Blood web app to Vercel with one command.
 
+    npm i -g transfuse-cli
+
     cd your-blood-app
     transfuse            # preview
     transfuse --prod     # Production (a new project's first deploy must be this)
@@ -30,3 +32,7 @@ Needs `blood` and a logged-in `vercel` CLI.
 - Files Git ignores are not uploaded. To ship an ignored folder, edit `.vercelignore`, remove its first line and add `!/folder/`.
 - Needs Vercel CLI 55 or newer.
 - The port must be a literal in a `serve` or `listen` call, or the app must read `PORT`, else pass `--app-port`.
+
+## License
+
+MIT. The fonts in `site/assets/` are under the SIL Open Font License, included beside them.

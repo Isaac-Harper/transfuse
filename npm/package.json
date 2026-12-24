@@ -1,12 +1,29 @@
 {
   "name": "transfuse-cli",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Deploy a Blood web app to Vercel with one command",
-  "keywords": ["blood", "vercel", "deploy"],
+  "keywords": [
+    "blood",
+    "vercel",
+    "deploy"
+  ],
   "homepage": "https://transfuse.dev",
-  "license": "UNLICENSED",
-  "bin": { "transfuse": "transfuse" },
-  "files": ["transfuse"],
-  "os": ["darwin"],
-  "cpu": ["arm64"]
+  "license": "MIT",
+  "bin": {
+    "transfuse": "transfuse"
+  },
+  "files": [
+    "transfuse",
+    "LICENSE"
+  ],
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "arm64"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Isaac-Harper/transfuse.git"
+  }
 }
