@@ -1,6 +1,6 @@
 namespace transfuse_site
 
-pub const ORIGIN: str = "https://transfuse-site.vercel.app"
+pub const ORIGIN: str = "https://transfuse.dev"
 
 pub fn install_command() -> str {
     "curl -fsSL $ORIGIN/install.sh | sh"
