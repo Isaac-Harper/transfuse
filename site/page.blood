@@ -1,0 +1,104 @@
+namespace transfuse_site
+
+pub const ORIGIN: str = "https://transfuse-site.vercel.app"
+
+pub fn install_command() -> str {
+    "curl -fsSL $ORIGIN/install.sh | sh"
+}
+
+pub fn install_script() -> str {
+    let out = "#!/bin/sh\nset -eu\n"
+    out.push("[ \"$$(uname -sm)\" = \"Darwin arm64\" ] || { echo 'transfuse 0.1 runs on Apple silicon Macs only' >&2; exit 1; }\n")
+    out.push("dir=\"$${TRANSFUSE_DIR:-$$HOME/.local/bin}\"\n")
+    out.push("mkdir -p \"$$dir\"\n")
+    out.push("curl -fsSL $ORIGIN/transfuse-macos-arm64 -o \"$$dir/transfuse.download\"\n")
+    out.push("chmod +x \"$$dir/transfuse.download\"\n")
+    out.push("mv \"$$dir/transfuse.download\" \"$$dir/transfuse\"\n")
+    out.push("echo \"installed $$dir/transfuse\"\n")
+    out.push("case \":$$PATH:\" in *\":$$dir:\"*) ;; *) echo \"add $$dir to your PATH\" ;; esac\n")
+    out
+}
+
+pub fn page() -> http.SafeHtml {
+    let b = http.HtmlBuf.new()
+    b.raw("<!doctype html><html lang=\"en\">")
+    b.open("head", [])
+    b.void_elem("meta", [("charset", "utf-8")])
+    b.void_elem("meta", [("name", "viewport"), ("content", "width=device-width, initial-scale=1")])
+    b.elem("title", [], "transfuse: deploy Blood to Vercel with one command")
+    b.void_elem("meta", [("name", "description"), ("content", "One command puts a Blood web app on Vercel. No Dockerfile to write.")])
+    b.void_elem("meta", [("property", "og:title"), ("content", "Deploy Blood to Vercel with one command")])
+    b.raw(STYLE)
+    b.close("head")
+    b.open("body", [])
+    b.open("main", [])
+
+    b.elem("p", [("class", "name")], "transfuse")
+    b.elem("h1", [], "Put your Blood app online with one command.")
+    b.elem("p", [("class", "lead")], "Run it in your project folder. It writes the container setup and deploys to your own Vercel account.")
+
+    b.open("div", [("class", "install")])
+    b.elem("code", [("id", "command")], install_command())
+    b.elem("button", [("type", "button"), ("id", "copy")], "Copy")
+    b.close("div")
+    b.elem("p", [("class", "small")], "Needs an Apple silicon Mac, Blood and the Vercel CLI.")
+
+    b.open("pre", [])
+    b.text("$$ transfuse --prod\ntransfuse: shop.main on Blood 0.0.22, app port 8080\ntransfuse: checking the code\ntransfuse: creating the Vercel project shop\ntransfuse: deploying to Production")
+    b.close("pre")
+
+    b.open("dl", [])
+    for fact in [
+        ("Your code stays as it is", "A plain http.serve(8080) is enough. The port is read from your source."),
+        ("Browsers work", "Blood rejects requests with more than 32 headers. A small proxy passes on the ones apps use."),
+        ("Nothing hidden", "The Dockerfile and proxy settings are written into your project, so you can read them."),
+    ] {
+        b.elem("dt", [], fact.0)
+        b.elem("dd", [], fact.1)
+    }
+    b.close("dl")
+
+    b.elem("p", [("class", "small")], "Early software for an early language. An independent project, not affiliated with Vercel or the makers of Blood. This page is a Blood server, deployed with transfuse.")
+    b.close("main")
+    b.raw(SCRIPT)
+    b.close("body")
+    b.raw("</html>")
+    b.finish()
+}
+
+const SCRIPT: str = r#"<script>
+const button = document.getElementById("copy");
+button.addEventListener("click", async () => {
+  const command = document.getElementById("command");
+  try {
+    await navigator.clipboard.writeText(command.textContent);
+    button.textContent = "Copied";
+  } catch {
+    getSelection().selectAllChildren(command);
+    button.textContent = "Selected";
+  }
+  setTimeout(() => (button.textContent = "Copy"), 1600);
+});
+</script>"#
+
+const STYLE: str = r#"<style>
+:root { --ink: #f4ede7; --muted: #ab9b94; --blood: #e5394a; --ground: #110b0c; --well: #1d1315; }
+* { box-sizing: border-box; margin: 0; }
+body { background: radial-gradient(80% 420px at 50% 0, #34101a 0%, transparent 100%) var(--ground) no-repeat;
+  color: var(--ink); font: 17px/1.55 system-ui, sans-serif; padding: 72px 24px 96px; }
+main { max-width: 660px; margin: 0 auto; }
+.name { color: var(--blood); font-weight: 700; margin-bottom: 40px; }
+h1 { font-size: clamp(2.4rem, 7vw, 4rem); line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
+.lead { color: var(--muted); margin: 20px 0 36px; max-width: 48ch; }
+.install { display: flex; align-items: center; gap: 12px; background: var(--well); border: 1px solid #3b2227; border-radius: 10px; padding: 10px 10px 10px 18px; }
+code, pre { font: 14px/1.7 ui-monospace, Menlo, monospace; }
+code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; }
+button { background: var(--blood); color: #fff; border: 0; border-radius: 6px; padding: 10px 18px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
+button:hover { filter: brightness(1.1); }
+button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.small { color: var(--muted); font-size: 14px; margin-top: 12px; }
+pre { margin: 56px 0; padding: 20px; overflow-x: auto; border-left: 2px solid var(--blood); background: var(--well); }
+dt { font-weight: 600; margin-top: 28px; }
+dd { color: var(--muted); }
+dl + .small { margin-top: 64px; }
+</style>"#

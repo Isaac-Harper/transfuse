@@ -1,0 +1,46 @@
+namespace transfuse
+
+test "reads the package name, not a dependency's" {
+    let manifest = "Package {\n    name: \"shop\"\n    entry: \"shop.main\"\n    deps: [\n        Dep { name: \"http\" }\n    ]\n}\n"
+    assert manifest_field(manifest, "name") == .Some("shop")
+    assert manifest_field(manifest, "entry") == .Some("shop.main")
+    assert manifest_field(manifest, "toolchain") == .None
+}
+
+test "refuses names that could inject into the Dockerfile" {
+    assert is_plain_name("shop.main")
+    assert !is_plain_name("shop.main && curl evil")
+    assert !is_plain_name("")
+}
+
+test "finds a literal port and ignores comments" {
+    assert literal_port("    http.serve(8080)?\n") == .Some(8080)
+    assert literal_port("// http.serve(9999)\n    http.listen(4000)?\n") == .Some(4000)
+    assert literal_port("    http.serve(port())?\n") == .None
+}
+
+test "reads the toolchain version" {
+    assert toolchain_version("blood 0.0.22 (#609f4152, store vintage #97d9c993)\n") == .Some("0.0.22")
+    assert toolchain_version("zsh: command not found") == .None
+}
+
+test "names the Vercel project" {
+    assert vercel_name("Hello_Blood") == "hello-blood"
+}
+
+test "the proxy forwards fewer headers than Blood's limit" {
+    let project = Project { name: "a", entry: "a.main", toolchain: "0.0.22", app_port: 8080, has_lock: false }
+    let config = nginx_config(project)
+    assert config.split("proxy_set_header ").len() - 1 < 32
+    assert config.contains("proxy_pass http://127.0.0.1:8080;")
+    assert !dockerfile(project).contains("pkg fetch")
+}
+
+test "reading source skips the .blood cache folder" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("app/.blood")?
+        std.sys.write_text("app/main.blood", "http.serve(8080)?\n")?
+        std.sys.write_text("app/package.blood", "Package {}\n")?
+        assert read_source("app")? == "http.serve(8080)?\n"
+    }
+}

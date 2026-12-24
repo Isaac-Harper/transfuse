@@ -1,0 +1,68 @@
+namespace transfuse
+
+/// The port the app listens on behind the proxy when its source does not name one.
+pub const DEFAULT_APP_PORT: u16 = 8081
+
+pub struct Project {
+    pub name: str,
+    pub entry: str,
+    pub toolchain: str,
+    pub app_port: u16,
+    pub has_lock: bool,
+}
+
+/// The quoted value of the first `key: "..."` line in a manifest.
+pub fn manifest_field(manifest: str, key: str) -> Option<str> {
+    let prefix = "$key:"
+    for line in manifest.lines() {
+        let trimmed = line.trim()
+        if !trimmed.starts_with(prefix) { continue }
+        let parts = trimmed.split("\"")
+        if parts.len() >= 3 { return .Some(parts[1].clone()) }
+    }
+    .None
+}
+
+/// Whether `text` is safe to write into a Dockerfile command: letters, digits, `.`, `_`, `-`.
+pub fn is_plain_name(text: str) -> bool {
+    if text.is_empty() { return false }
+    for i in 0..text.len() {
+        let b = text.byte(i)
+        let letter = (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z')
+        let digit = b >= '0' && b <= '9'
+        if !(letter || digit || b == '.' || b == '_' || b == '-') { return false }
+    }
+    true
+}
+
+/// A Vercel project name: lowercase, with `_` and `.` as `-`.
+pub fn vercel_name(package_name: str) -> str {
+    std.text.ascii_lower_str(package_name).replace("_", "-").replace(".", "-")
+}
+
+/// The literal port in `http.serve(8080)` or `http.listen(8080)`, when the source has one.
+pub fn literal_port(source: str) -> Option<u16> {
+    for call in ["http.serve(", "http.listen("] {
+        for line in source.lines() {
+            let trimmed = line.trim()
+            if trimmed.starts_with("//") { continue }
+            let pieces = trimmed.split(call)
+            if pieces.len() < 2 { continue }
+            let digits = pieces[1].split(")")
+            if let_port(digits[0]) is .Some(port) { return .Some(port) }
+        }
+    }
+    .None
+}
+
+priv fn let_port(text: str) -> Option<u16> {
+    let parsed: Option<u16> = try std.num.parse_u16(text.trim())
+    parsed
+}
+
+/// The version in `blood 0.0.22 (#609f4152, ...)`.
+pub fn toolchain_version(output: str) -> Option<str> {
+    let words = output.trim().split(" ")
+    if words.len() < 2 || words[0] != "blood" || !is_plain_name(words[1]) { return .None }
+    .Some(words[1].clone())
+}

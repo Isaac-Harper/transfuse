@@ -1,0 +1,148 @@
+namespace transfuse
+
+pub enum Stop {
+    Refused { reason: str },
+}
+
+@derive(cli.Command)
+priv struct Arguments {
+    @cli.Command(help: "deploy to Production instead of a preview") prod: bool,
+    @cli.Command(help: "write the deploy files and stop") init: bool,
+    @cli.Command(last_wins: true, value_name: "PORT", help: "port the app listens on, if it cannot be read from the source") app_port: Option<u16>,
+    @cli.Command(last_wins: true, value_name: "TEAM", help: "Vercel team to deploy under") scope: Option<str>,
+}
+
+pub fn main() -> u8 needs { std.sys.Host } {
+    let args: Arguments = try { cli.try_parse_env_as<Arguments>("transfuse", "Deploy a Blood web app to Vercel.")? } catch { u => return cli.report(u) }
+    try {
+        deploy(args)?
+        0
+    } catch {
+        Stop.Refused { reason } => {
+            std.sys.Stdio.eprintln("transfuse: $reason")
+            1
+        },
+        std.sys.IoError { kind, .. } => {
+            std.sys.Stdio.eprintln("transfuse: file or process error: $kind")
+            1
+        },
+        std.Malformed { .. } => {
+            std.sys.Stdio.eprintln("transfuse: a source file is not valid UTF-8")
+            1
+        },
+    }
+}
+
+priv fn deploy(args: Arguments) needs { std.sys.Host } fails { Stop, std.sys.IoError, std.Malformed } {
+    let project = read_project(args.app_port)?
+    say("${project.entry} on Blood ${project.toolchain}, app port ${project.app_port}")
+    write_files(project)?
+    if args.init {
+        say("files written; run transfuse to deploy")
+        return
+    }
+    say("checking the code")
+    run_shown("blood", ["check"])?
+    link(project, args.scope)?
+    say(if args.prod { "deploying to Production" } else { "deploying a preview" })
+    let command = vercel(["deploy", "--yes"], args.scope)
+    if args.prod { command.args.push("--prod") }
+    run_command(command)?
+}
+
+priv fn read_project(port_flag: Option<u16>) -> Project needs { std.sys.Host } fails { Stop, std.sys.IoError, std.Malformed } {
+    if !std.sys.Fs.exists("package.blood")? {
+        fail .Refused { reason: "no package.blood here; run this in a Blood project folder" }
+    }
+    let manifest = std.sys.Fs.read_text("package.blood")?
+    let name = manifest_field(manifest, "name") ?? ""
+    let entry = manifest_field(manifest, "entry") ?? ""
+    if !is_plain_name(name) || !is_plain_name(entry) {
+        fail .Refused { reason: "package.blood needs a plain name and an entry such as \"app.main\"" }
+    }
+    let source = read_source(".")?
+    if std.sys.Fs.exists("src")? { source.push(read_source("src")?) }
+    if !source.contains("http.serve") && !source.contains("http.listen") {
+        fail .Refused { reason: "no http.serve or http.listen call found, so there is nothing to serve" }
+    }
+    let version = std.sys.command("blood")
+    version.args.push("--version")
+    let output: Option<std.sys.Output> = try std.sys.Process.run(version)
+    let .Some(ran) = output else {
+        fail .Refused { reason: "could not run blood; install it from blood-lang.org" }
+    }
+    let .Some(toolchain) = toolchain_version(ran.stdout) else {
+        fail .Refused { reason: "could not read the Blood version" }
+    }
+    let app_port = port_flag ?? literal_port(source) ?? DEFAULT_APP_PORT
+    Project { name, entry, toolchain, app_port, has_lock: std.sys.Fs.exists("package.lock")? }
+}
+
+/// The text of every `.blood` file directly in `folder`. The `.blood` cache is a folder whose
+/// name ends the same way, so only regular files count.
+fn read_source(folder: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let source = ""
+    for item in std.sys.Fs.list(folder)? {
+        if item.kind is .File && item.name.ends_with(".blood") && item.name != "package.blood" {
+            source.push(std.sys.Fs.read_text("$folder/${item.name}")?)
+        }
+    }
+    source
+}
+
+priv fn write_files(project: Project) needs { std.sys.Host } fails { Stop, std.sys.IoError, std.Malformed } {
+    let files = generated_files(project)
+    // Refuse before writing anything, so a refusal never leaves half a setup behind.
+    for file in files {
+        if std.sys.Fs.exists(file.path)? && !std.sys.Fs.read_text(file.path)?.starts_with(MARKER) {
+            fail .Refused { reason: "${file.path} already exists and is not mine; move it aside first" }
+        }
+    }
+    if std.sys.Fs.exists("vercel.json")? {
+        if !std.sys.Fs.read_text("vercel.json")?.contains("\"container\"") {
+            fail .Refused { reason: "vercel.json exists without \"framework\": \"container\"; add it or move the file" }
+        }
+    } else {
+        std.sys.write_text("vercel.json", "{\n  \"framework\": \"container\"\n}\n")?
+    }
+    std.sys.Fs.make_dir_all(".transfuse")?
+    for file in files {
+        std.sys.write_text(file.path, file.text)?
+    }
+}
+
+priv fn link(project: Project, scope: Option<str>) needs { std.sys.Host } fails { Stop, std.sys.IoError } {
+    if std.sys.Fs.exists(".vercel/project.json")? { return }
+    let name = vercel_name(project.name)
+    say("creating the Vercel project $name")
+    run_command(vercel(["link", "--yes", "--project", name], scope))?
+}
+
+priv fn vercel(args: [str], scope: Option<str>) -> std.sys.Command {
+    let command = std.sys.command("vercel")
+    for arg in args { command.args.push(arg.clone()) }
+    if scope is .Some(team) {
+        command.args.push("--scope")
+        command.args.push(team.clone())
+    }
+    command
+}
+
+priv fn run_shown(program: str, args: [str]) needs { std.sys.Host } fails { Stop } {
+    let command = std.sys.command(program)
+    for arg in args { command.args.push(arg.clone()) }
+    run_command(command)?
+}
+
+/// Runs `command` with its output on the terminal, so build logs and login prompts are visible.
+priv fn run_command(move command: std.sys.Command) needs { std.sys.Host } fails { Stop } {
+    command.stdout = std.sys.Stream.Inherit
+    command.stderr = std.sys.Stream.Inherit
+    let program = command.program.clone()
+    let ran: Option<std.sys.Output> = try std.sys.Process.run(command)
+    if ran is .None { fail .Refused { reason: "$program failed; its output is above" } }
+}
+
+priv fn say(line: str) needs { std.sys.Host } {
+    std.sys.Stdio.eprintln("transfuse: $line")
+}
