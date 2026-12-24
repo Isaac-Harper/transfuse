@@ -1,7 +1,5 @@
 namespace transfuse_site
 
-const BINARY: str = "transfuse-macos-arm64"
-
 /// Vercel's edge keeps a copy for a day and drops it on the next deploy; browsers always ask again.
 const CACHE: str = "public, max-age=0, s-maxage=86400"
 
@@ -13,13 +11,17 @@ layer Site: http.App needs { std.sys.Fs } {
         b.add(.Get, "/card.png", 3)?
         b.add(.Get, "/schibsted-grotesk.woff2", 4)?
         b.add(.Get, "/jetbrains-mono.woff2", 5)?
+        b.add(.Get, "/transfuse-linux-x86_64", 6)?
+        b.add(.Get, "/transfuse-linux-aarch64", 7)?
     }
 
     fn handle(mut req: http.Request) -> http.Response {
         if http.unmatched_response(req) is .Some(answer) { return answer }
         match req.route_id {
             1 => cached(http.Response.text(200, install_script()))
-            2 => file("dist/$BINARY", "application/octet-stream")
+            2 => file("dist/transfuse-macos-arm64", "application/octet-stream")
+            6 => file("dist/transfuse-linux-x86_64", "application/octet-stream")
+            7 => file("dist/transfuse-linux-aarch64", "application/octet-stream")
             3 => file("assets/card.png", "image/png")
             4 => file("assets/schibsted-grotesk.woff2", "font/woff2")
             5 => file("assets/jetbrains-mono.woff2", "font/woff2")
@@ -48,5 +50,6 @@ test "the page shows the install command and escapes it once" {
     let html = page().into_str()
     assert html.contains("/install.sh | sh</code>")
     assert html.contains("Deploy Blood in one command.")
-    assert install_script().contains("$ORIGIN/transfuse-macos-arm64")
+    assert install_script().contains("$ORIGIN/transfuse-$$target")
+    assert install_script().contains("target=linux-aarch64")
 }

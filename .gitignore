@@ -2,5 +2,5 @@
 .vercel
 .env*
 site/dist/
-npm/transfuse
+npm/bin/
 CLAUDE.md

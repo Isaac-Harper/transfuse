@@ -10,20 +10,24 @@
   "homepage": "https://transfuse.dev",
   "license": "MIT",
   "bin": {
-    "transfuse": "transfuse"
+    "transfuse": "transfuse.js"
   },
   "files": [
-    "transfuse",
+    "transfuse.js",
+    "bin",
     "LICENSE"
   ],
   "os": [
-    "darwin"
+    "darwin",
+    "linux"
   ],
   "cpu": [
-    "arm64"
+    "arm64",
+    "x64"
   ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Isaac-Harper/transfuse.git"
-  }
+  },
+  "type": "module"
 }

@@ -1,0 +1,11 @@
+name: install
+on: workflow_dispatch
+jobs:
+  install:
+    strategy:
+      matrix:
+        runner: [ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - run: curl -fsSL https://transfuse.dev/install.sh | sh
+      - run: $HOME/.local/bin/transfuse --help

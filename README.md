@@ -15,8 +15,8 @@ Needs `blood` and a logged-in `vercel` CLI.
 
 - `cli/`: the command, written in Blood
 - `site/`: the landing page and installer download, a Blood server deployed with `transfuse`
-- `scripts/release.sh`: rebuild the binary the site serves
-- `npm/`: the `transfuse-cli` package; its binary is the live download, copied in before `npm publish`
+- `scripts/release.sh`: build the macOS binary and fetch the Linux ones CI built
+- `npm/`: the `transfuse-cli` package; copy the binaries from `site/dist/` to `npm/bin/` before `npm publish`
 
 ## Ship a change
 
@@ -25,7 +25,7 @@ Needs `blood` and a logged-in `vercel` CLI.
 
 ## Limits
 
-- The installer serves an Apple silicon Mac binary only.
+- Runs on Apple silicon Macs and Linux (x86_64 or arm64, glibc 2.34 or newer).
 - The proxy forwards a fixed list of request headers; custom headers do not reach the app.
 - No WebSocket upgrade.
 - No path dependencies or workspaces: only the app folder is uploaded.

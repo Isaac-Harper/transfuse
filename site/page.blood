@@ -8,10 +8,15 @@ pub fn install_command() -> str {
 
 pub fn install_script() -> str {
     let out = "#!/bin/sh\nset -eu\n"
-    out.push("[ \"$$(uname -sm)\" = \"Darwin arm64\" ] || { echo 'transfuse 0.1 runs on Apple silicon Macs only' >&2; exit 1; }\n")
+    out.push("case \"$$(uname -sm)\" in\n")
+    out.push("  'Darwin arm64') target=macos-arm64 ;;\n")
+    out.push("  'Linux x86_64') target=linux-x86_64 ;;\n")
+    out.push("  'Linux aarch64' | 'Linux arm64') target=linux-aarch64 ;;\n")
+    out.push("  *) echo 'transfuse runs on Apple silicon Macs and on Linux (x86_64 or arm64)' >&2; exit 1 ;;\n")
+    out.push("esac\n")
     out.push("dir=\"$${TRANSFUSE_DIR:-$$HOME/.local/bin}\"\n")
     out.push("mkdir -p \"$$dir\"\n")
-    out.push("curl -fsSL $ORIGIN/transfuse-macos-arm64 -o \"$$dir/transfuse.download\"\n")
+    out.push("curl -fsSL $ORIGIN/transfuse-$$target -o \"$$dir/transfuse.download\"\n")
     out.push("chmod +x \"$$dir/transfuse.download\"\n")
     out.push("mv \"$$dir/transfuse.download\" \"$$dir/transfuse\"\n")
     out.push("echo \"installed $$dir/transfuse\"\n")
@@ -26,7 +31,7 @@ pub fn page() -> http.SafeHtml {
     b.void_elem("meta", [("charset", "utf-8")])
     b.void_elem("meta", [("name", "viewport"), ("content", "width=device-width, initial-scale=1")])
     b.elem("title", [], "transfuse: deploy Blood in one command")
-    b.void_elem("meta", [("name", "description"), ("content", "transfuse puts a Blood web app on your own Vercel account from one command. Early software for Apple silicon Macs.")])
+    b.void_elem("meta", [("name", "description"), ("content", "transfuse puts a Blood web app on your own Vercel account from one command. Early software for Apple silicon Macs and Linux.")])
     b.void_elem("meta", [("property", "og:title"), ("content", "Deploy Blood in one command")])
     b.void_elem("meta", [("property", "og:description"), ("content", "Your Blood web app on your own Vercel account, from one command.")])
     b.void_elem("meta", [("property", "og:url"), ("content", "$ORIGIN/")])
@@ -86,7 +91,7 @@ fn header(mut b: http.HtmlBuf) {
 fn install_slab(mut b: http.HtmlBuf, id: str) {
     b.open("div", [("class", "slab__head label")])
     b.elem("span", [], "Install")
-    b.elem("span", [], "macOS, Apple silicon")
+    b.elem("span", [], "macOS and Linux")
     b.close("div")
     b.open("div", [("class", "slab__row")])
     b.elem("code", [("class", "slab__cmd"), ("id", id.clone())], install_command())
@@ -111,7 +116,7 @@ fn hero(mut b: http.HtmlBuf) {
     b.open("p", [("class", "meta small rise"), ("style", "--i:4; grid-area: meta")])
     b.elem("span", [("class", "chip label chip--ink")], "Early software")
     b.open("span", [("class", "muted")])
-    b.text("Apple silicon Macs. ")
+    b.text("Apple silicon Macs and Linux. ")
     b.elem("a", [("href", "/install.sh")], "Read the install script")
     b.text(". Or with npm: ")
     b.elem("code", [], "npm i -g transfuse-cli")
@@ -214,7 +219,7 @@ fn questions(mut b: http.HtmlBuf) {
         ("What does it cost?", "transfuse is free to download. Vercel bills your builds and traffic under your own plan."),
         ("Where does my code go?", "To Vercel, which builds it in your account. transfuse sends nothing anywhere else."),
         ("Why does the first run need --prod?", "Vercel makes a new project's first deploy a Production one, so transfuse asks you to say so."),
-        ("What does not work yet?", "WebSockets, path dependencies, and your own custom request headers: the proxy forwards a fixed list of common ones. The download is for Apple silicon Macs only."),
+        ("What does not work yet?", "WebSockets, path dependencies, and your own custom request headers: the proxy forwards a fixed list of common ones. On Macs, only Apple silicon is supported."),
         ("Is anything left out of the upload?", "Everything Git ignores. If your app needs an ignored folder, such as built assets, edit .vercelignore and remove its generated-by line."),
         ("Can my app keep data?", "Not on its own disk. Vercel stops idle containers, so anything saved in memory or in a local file can disappear."),
         ("Is Blood ready for production?", "Blood is early pre-alpha and changes often. Treat this as a way to try it in public, not to run a bank."),
