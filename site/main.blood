@@ -34,5 +34,6 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict } {
 test "the page shows the install command and escapes it once" {
     let html = page().into_str()
     assert html.contains("/install.sh | sh</code>")
+    assert html.contains("Deploy Blood in one command.")
     assert install_script().contains("$ORIGIN/transfuse-macos-arm64")
 }

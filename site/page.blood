@@ -25,80 +25,273 @@ pub fn page() -> http.SafeHtml {
     b.open("head", [])
     b.void_elem("meta", [("charset", "utf-8")])
     b.void_elem("meta", [("name", "viewport"), ("content", "width=device-width, initial-scale=1")])
-    b.elem("title", [], "transfuse: deploy Blood to Vercel with one command")
-    b.void_elem("meta", [("name", "description"), ("content", "One command puts a Blood web app on Vercel. No Dockerfile to write.")])
-    b.void_elem("meta", [("property", "og:title"), ("content", "Deploy Blood to Vercel with one command")])
+    b.elem("title", [], "transfuse: deploy Blood to Vercel in one command")
+    b.void_elem("meta", [("name", "description"), ("content", "transfuse puts a Blood web app on Vercel from your terminal. No Dockerfile to write, no proxy to configure.")])
+    b.void_elem("meta", [("property", "og:title"), ("content", "Deploy Blood in one command")])
+    b.void_elem("meta", [("property", "og:description"), ("content", "Your Blood web app on your own Vercel account, from one command.")])
+    b.raw(FONTS)
     b.raw(STYLE)
     b.close("head")
     b.open("body", [])
-    b.open("main", [])
-
-    b.elem("p", [("class", "name")], "transfuse")
-    b.elem("h1", [], "Put your Blood app online with one command.")
-    b.elem("p", [("class", "lead")], "Run it in your project folder. It writes the container setup and deploys to your own Vercel account.")
-
-    b.open("div", [("class", "install")])
-    b.elem("code", [("id", "command")], install_command())
-    b.elem("button", [("type", "button"), ("id", "copy")], "Copy")
-    b.close("div")
-    b.elem("p", [("class", "small")], "Needs an Apple silicon Mac, Blood and the Vercel CLI.")
-
-    b.open("pre", [])
-    b.text("$$ transfuse --prod\ntransfuse: shop.main on Blood 0.0.22, app port 8080\ntransfuse: checking the code\ntransfuse: creating the Vercel project shop\ntransfuse: deploying to Production")
-    b.close("pre")
-
-    b.open("dl", [])
-    for fact in [
-        ("Your code stays as it is", "A plain http.serve(8080) is enough. The port is read from your source."),
-        ("Browsers work", "Blood rejects requests with more than 32 headers. A small proxy passes on the ones apps use."),
-        ("Nothing hidden", "The Dockerfile and proxy settings are written into your project, so you can read them."),
-    ] {
-        b.elem("dt", [], fact.0)
-        b.elem("dd", [], fact.1)
-    }
-    b.close("dl")
-
-    b.elem("p", [("class", "small")], "Early software for an early language. An independent project, not affiliated with Vercel or the makers of Blood. This page is a Blood server, deployed with transfuse.")
-    b.close("main")
+    hero(mut b)
+    steps(mut b)
+    chores(mut b)
+    code(mut b)
+    questions(mut b)
+    closing(mut b)
     b.raw(SCRIPT)
     b.close("body")
     b.raw("</html>")
     b.finish()
 }
 
+fn command_box(mut b: http.HtmlBuf, id: str, command: str) {
+    b.open("div", [("class", "command")])
+    b.elem("span", [("aria-hidden", "true")], "$$")
+    b.elem("code", [("id", id.clone())], command)
+    b.elem("button", [("type", "button"), ("data-copy", id.clone())], "Copy")
+    b.close("div")
+}
+
+fn hero(mut b: http.HtmlBuf) {
+    b.open("header", [("class", "hero")])
+    b.open("nav", [("class", "wrap")])
+    b.open("a", [("class", "logo"), ("href", "/")])
+    b.raw(DROP)
+    b.text("transfuse")
+    b.close("a")
+    b.open("div", [])
+    b.elem("a", [("href", "#how")], "How it works")
+    b.elem("a", [("href", "#questions")], "Questions")
+    b.elem("a", [("href", "#install"), ("class", "pill")], "Install")
+    b.close("div")
+    b.close("nav")
+
+    b.open("div", [("class", "wrap split")])
+    b.open("div", [])
+    b.elem("p", [("class", "kicker")], "Blood web apps, on Vercel")
+    b.elem("h1", [], "Deploy Blood in one command.")
+    b.elem("p", [("class", "lead")], "transfuse takes the Blood server in your folder and puts it online, with HTTPS, on your own Vercel account. No Dockerfile to write. No proxy to configure.")
+    b.open("div", [("id", "install")])
+    command_box(mut b, "install-command", install_command())
+    b.close("div")
+    b.open("p", [("class", "under")])
+    b.text("Apple silicon Macs. ")
+    b.elem("a", [("href", "/install.sh")], "Read the install script")
+    b.close("p")
+    b.close("div")
+
+    b.open("figure", [("class", "terminal"), ("aria-label", "A first deploy with transfuse")])
+    b.elem("figcaption", [], "~/transfuse_demo")
+    b.open("pre", [])
+    for line in [
+        ("typed", "$$ transfuse --prod"),
+        ("", "transfuse: transfuse_demo.main on Blood 0.0.22, app port 8080"),
+        ("", "transfuse: checking the code"),
+        ("", "transfuse: creating the Vercel project transfuse-demo"),
+        ("", "transfuse: deploying to Production"),
+        ("done", "Production: https://transfuse-demo.vercel.app"),
+        ("typed", "$$ curl https://transfuse-demo.vercel.app"),
+        ("", "hello from a fresh Blood app"),
+    ] {
+        b.elem("span", [("class", line.0.clone())], line.1)
+    }
+    b.close("pre")
+    b.close("figure")
+    b.close("div")
+    b.close("header")
+}
+
+fn steps(mut b: http.HtmlBuf) {
+    b.open("section", [("id", "how"), ("class", "wrap")])
+    b.elem("h2", [], "From folder to URL in three moves.")
+    b.open("ol", [("class", "steps")])
+    for step in [
+        ("Install what it drives", "You need Blood and the Vercel CLI, logged in. transfuse uses both, so your account and your code stay yours.", "vercel login"),
+        ("Ship it", "Run it in the folder that holds package.blood. It checks your code first, so a type error stops here and not halfway through a build.", "transfuse --prod"),
+        ("Keep going", "After the first deploy, leave off the flag to get a preview URL for each change. Add it again when you are ready.", "transfuse"),
+    ] {
+        b.open("li", [])
+        b.elem("h3", [], step.0)
+        b.elem("p", [], step.1)
+        b.elem("code", [], step.2)
+        b.close("li")
+    }
+    b.close("ol")
+    b.close("section")
+}
+
+fn chores(mut b: http.HtmlBuf) {
+    b.open("section", [("class", "band")])
+    b.open("div", [("class", "wrap")])
+    b.elem("h2", [], "The parts you no longer do by hand.")
+    b.elem("p", [("class", "intro")], "Each of these can sink a first deploy.")
+    b.open("dl", [])
+    for chore in [
+        ("Write a Dockerfile", "It builds your app with the same Blood version you have installed, and fetches your locked packages."),
+        ("Work out the port", "It reads http.serve(8080) from your source. Your code does not change."),
+        ("Chase a 431 error", "Blood's server rejects more than 32 request headers, which a browser can exceed. A small proxy passes on the ones apps use."),
+        ("Hit a 502 on a cold start", "The proxy waits until your app is listening before it takes traffic."),
+    ] {
+        b.open("div", [])
+        b.elem("dt", [], chore.0)
+        b.elem("dd", [], chore.1)
+        b.close("div")
+    }
+    b.close("dl")
+    b.close("div")
+    b.close("section")
+}
+
+fn code(mut b: http.HtmlBuf) {
+    b.open("section", [("class", "wrap split")])
+    b.open("div", [])
+    b.elem("h2", [], "This is a whole app.")
+    b.elem("p", [("class", "intro")], "An ordinary Blood server, with the http package in package.blood. Nothing in it knows about Vercel.")
+    b.elem("p", [("class", "intro")], "transfuse writes its setup next to your code, where you can read it and change hosts later:")
+    b.open("ul", [])
+    for file in ["Dockerfile", ".dockerignore", "vercel.json", ".transfuse/nginx.conf", ".transfuse/start.sh"] {
+        b.elem("li", [], file)
+    }
+    b.close("ul")
+    b.elem("p", [("class", "intro")], "A file you wrote yourself is never overwritten.")
+    b.close("div")
+    b.open("figure", [("class", "terminal")])
+    b.elem("figcaption", [], "main.blood")
+    b.elem("pre", [], EXAMPLE)
+    b.close("figure")
+    b.close("section")
+}
+
+fn questions(mut b: http.HtmlBuf) {
+    b.open("section", [("id", "questions"), ("class", "wrap narrow")])
+    b.elem("h2", [], "Fair questions.")
+    for item in [
+        ("What does it cost?", "transfuse is free to download. Vercel bills your builds and traffic under your own plan."),
+        ("Where does my code go?", "To Vercel, which builds it in your account. transfuse sends nothing anywhere else."),
+        ("Why did my first preview fail?", "Vercel makes a new project's first deploy a Production one. Run transfuse --prod once."),
+        ("What does not work yet?", "WebSockets, and custom request headers: the proxy forwards a fixed list that includes cookies and authorization. The download is for Apple silicon Macs only."),
+        ("Is Blood ready for production?", "Blood is early pre-alpha and changes often. Treat this as a way to try it in public, not to run a bank."),
+        ("Is this official?", "No. It is an independent project, not affiliated with Vercel or the makers of Blood."),
+        ("How do I remove it?", "Delete ~/.local/bin/transfuse, and the files listed above from your project."),
+    ] {
+        b.open("details", [])
+        b.elem("summary", [], item.0)
+        b.elem("p", [], item.1)
+        b.close("details")
+    }
+    b.close("section")
+}
+
+fn closing(mut b: http.HtmlBuf) {
+    b.open("footer", [])
+    b.open("div", [("class", "wrap narrow")])
+    b.elem("h2", [], "Put something online tonight.")
+    command_box(mut b, "install-again", install_command())
+    b.elem("p", [("class", "under")], "This page is a Blood server, built with Blood's HTML builder and deployed with transfuse.")
+    b.close("div")
+    b.close("footer")
+}
+
+const DROP: str = r#"<svg viewBox="0 0 24 32" width="18" height="24" aria-hidden="true"><path fill="currentColor" d="M12 0C12 0 0 14 0 21a12 11 0 0 0 24 0C24 14 12 0 12 0Z"/></svg>"#
+
+const EXAMPLE: str = r#"namespace transfuse_demo
+
+layer Hello: http.App {
+    fn routes(mut b: http.RouterBuilder)
+        fails { http.RouteConflict } {
+        b.add(.Get, "/", 0)?
+    }
+
+    fn handle(mut req: http.Request) -> http.Response {
+        if http.unmatched_response(req) is .Some(answer) {
+            return answer
+        }
+        http.Response.text(200, "hello from a fresh Blood app\n")
+    }
+}
+
+pub fn main() fails { std.sys.IoError, http.RouteConflict } {
+    provide { std.sys.Host, Hello } { http.serve(8080)? }
+}"#
+
 const SCRIPT: str = r#"<script>
-const button = document.getElementById("copy");
-button.addEventListener("click", async () => {
-  const command = document.getElementById("command");
-  try {
-    await navigator.clipboard.writeText(command.textContent);
-    button.textContent = "Copied";
-  } catch {
-    getSelection().selectAllChildren(command);
-    button.textContent = "Selected";
-  }
-  setTimeout(() => (button.textContent = "Copy"), 1600);
-});
+for (const button of document.querySelectorAll("[data-copy]")) {
+  button.addEventListener("click", async () => {
+    const command = document.getElementById(button.dataset.copy);
+    try {
+      await navigator.clipboard.writeText(command.textContent);
+      button.textContent = "Copied";
+    } catch {
+      getSelection().selectAllChildren(command);
+      button.textContent = "Selected";
+    }
+    setTimeout(() => (button.textContent = "Copy"), 1600);
+  });
+}
 </script>"#
 
+const FONTS: str = r#"<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap">"#
+
 const STYLE: str = r#"<style>
-:root { --ink: #f4ede7; --muted: #ab9b94; --blood: #e5394a; --ground: #110b0c; --well: #1d1315; }
-* { box-sizing: border-box; margin: 0; }
-body { background: radial-gradient(80% 420px at 50% 0, #34101a 0%, transparent 100%) var(--ground) no-repeat;
-  color: var(--ink); font: 17px/1.55 system-ui, sans-serif; padding: 72px 24px 96px; }
-main { max-width: 660px; margin: 0 auto; }
-.name { color: var(--blood); font-weight: 700; margin-bottom: 40px; }
-h1 { font-size: clamp(2.4rem, 7vw, 4rem); line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
-.lead { color: var(--muted); margin: 20px 0 36px; max-width: 48ch; }
-.install { display: flex; align-items: center; gap: 12px; background: var(--well); border: 1px solid #3b2227; border-radius: 10px; padding: 10px 10px 10px 18px; }
-code, pre { font: 14px/1.7 ui-monospace, Menlo, monospace; }
-code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; }
-button { background: var(--blood); color: #fff; border: 0; border-radius: 6px; padding: 10px 18px; font: 600 14px system-ui, sans-serif; cursor: pointer; }
-button:hover { filter: brightness(1.1); }
-button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.small { color: var(--muted); font-size: 14px; margin-top: 12px; }
-pre { margin: 56px 0; padding: 20px; overflow-x: auto; border-left: 2px solid var(--blood); background: var(--well); }
-dt { font-weight: 600; margin-top: 28px; }
-dd { color: var(--muted); }
-dl + .small { margin-top: 64px; }
+:root { --paper: #f7f1e8; --ink: #230d10; --soft: #6d5355; --blood: #b3122b; --deep: #2a070d; --line: #e3d6c8; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--paper); color: var(--ink); font: 17px/1.6 "Bricolage Grotesque", system-ui, sans-serif; }
+a { color: inherit; text-underline-offset: 4px; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.wrap { width: min(1120px, 100% - 40px); margin: 0 auto; }
+.narrow { max-width: 760px; }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 56px; align-items: center; }
+.split > * { min-width: 0; }
+.hero { background: var(--blood); color: #fff6ee; padding-bottom: 96px; }
+nav { display: flex; justify-content: space-between; align-items: center; padding: 24px 0 72px; }
+nav div { display: flex; gap: 28px; align-items: center; }
+nav a { text-decoration: none; }
+.logo { display: flex; gap: 10px; align-items: center; font-weight: 800; font-size: 22px; }
+.pill { border: 1.5px solid currentColor; border-radius: 99px; padding: 4px 18px; }
+.kicker { font-weight: 600; opacity: .85; }
+h1 { font-size: clamp(3rem, 7.4vw, 5.6rem); line-height: .96; font-weight: 800; letter-spacing: -.035em; margin: 14px 0 26px; }
+h2 { font-size: clamp(2rem, 4.4vw, 3.2rem); line-height: 1.05; font-weight: 800; letter-spacing: -.025em; margin-bottom: 20px; text-wrap: balance; }
+h3 { font-size: 1.3rem; margin-bottom: 8px; }
+.lead { font-size: 1.2rem; max-width: 46ch; margin-bottom: 34px; }
+code, pre, .command span { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; }
+.command { display: flex; align-items: center; gap: 12px; background: var(--deep); color: #fff6ee; border-radius: 12px; padding: 10px 10px 10px 18px; font-size: 13.5px; text-align: left; }
+.command code { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
+.command span { color: #ff8a93; }
+button { background: #fff6ee; color: var(--deep); border: 0; border-radius: 8px; padding: 9px 16px; font: 600 14px "Bricolage Grotesque", system-ui, sans-serif; cursor: pointer; }
+button:hover { background: #fff; }
+.under { font-size: 14px; margin-top: 14px; opacity: .85; }
+.terminal { background: var(--deep); color: #f6e7de; border-radius: 16px; overflow: hidden; box-shadow: 0 30px 70px -20px rgb(42 7 13 / .55); }
+figcaption { padding: 12px 20px; border-bottom: 1px solid #4a1b23; font: 12px "JetBrains Mono", ui-monospace, monospace; color: #c99a9d; }
+pre { padding: 20px; font-size: 13px; line-height: 1.85; overflow-x: auto; }
+.hero pre span { display: block; white-space: pre-wrap; overflow-wrap: anywhere; color: #c9aaa8; animation: appear .3s both; }
+.hero pre .typed { color: #fff; font-weight: 600; }
+.hero pre .done { color: #8fe3a8; }
+.hero pre span:nth-child(2) { animation-delay: .5s; } .hero pre span:nth-child(3) { animation-delay: .9s; }
+.hero pre span:nth-child(4) { animation-delay: 1.4s; } .hero pre span:nth-child(5) { animation-delay: 1.9s; }
+.hero pre span:nth-child(6) { animation-delay: 2.9s; } .hero pre span:nth-child(7) { animation-delay: 3.5s; }
+.hero pre span:nth-child(8) { animation-delay: 4s; }
+@keyframes appear { from { opacity: 0; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .hero pre span { animation: none !important; } }
+section { padding-top: 112px; padding-bottom: 112px; }
+.steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 36px; margin-top: 44px; }
+.steps li { counter-increment: step; border-top: 2px solid var(--ink); padding-top: 20px; display: flex; flex-direction: column; }
+.steps li::before { content: counter(step); color: var(--blood); font-size: 3rem; font-weight: 800; line-height: 1; margin-bottom: 16px; }
+.steps p { color: var(--soft); flex: 1; }
+.steps code { margin-top: 20px; background: #efe5d8; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+.band { background: var(--deep); color: #fff6ee; }
+.band .intro { color: #d3b3b2; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 0 56px; margin-top: 40px; }
+dl > div { border-top: 1px solid #5a2630; padding: 26px 0; }
+dt { font-size: 1.35rem; font-weight: 600; text-decoration: line-through; text-decoration-color: #ff5a6c; text-decoration-thickness: 2px; }
+dd { color: #d3b3b2; margin-top: 6px; }
+.intro { color: var(--soft); margin-bottom: 16px; max-width: 48ch; }
+ul { list-style: none; margin: 0 0 16px; font: 14px/2 "JetBrains Mono", ui-monospace, monospace; }
+details { border-top: 1px solid var(--line); padding: 18px 0; }
+summary { font-weight: 600; font-size: 1.15rem; cursor: pointer; }
+details p { color: var(--soft); margin-top: 8px; }
+footer { background: var(--blood); color: #fff6ee; padding: 96px 0 72px; text-align: center; }
+footer h2 { margin-bottom: 32px; }
+@media (max-width: 560px) { nav div a:not(.pill) { display: none; } section { padding-top: 72px; padding-bottom: 72px; } }
 </style>"#
