@@ -3,22 +3,38 @@ namespace transfuse
 /// The port the app listens on behind the proxy when its source does not name one.
 pub const DEFAULT_APP_PORT: u16 = 8081
 
+/// Where the proxy itself listens when Vercel names no port.
+pub const PROXY_PORT: u16 = 80
+
+/// The first Vercel CLI whose `deploy` accepts `--project`.
+pub const OLDEST_VERCEL: u16 = 55
+
 pub struct Project {
     pub name: str,
     pub entry: str,
     pub toolchain: str,
     pub app_port: u16,
     pub has_lock: bool,
+    pub gitignore: str,
 }
 
-/// The quoted value of the first `key: "..."` line in a manifest.
+/// The quoted value of a `key: "..."` line directly inside `Package { }`, so a dependency's own
+/// `name` is never mistaken for the package's.
 pub fn manifest_field(manifest: str, key: str) -> Option<str> {
     let prefix = "$key:"
+    let depth: i32 = 0
     for line in manifest.lines() {
         let trimmed = line.trim()
-        if !trimmed.starts_with(prefix) { continue }
-        let parts = trimmed.split("\"")
-        if parts.len() >= 3 { return .Some(parts[1].clone()) }
+        if trimmed.starts_with("//") { continue }
+        if depth == 1 && trimmed.starts_with(prefix) {
+            let parts = trimmed.split("\"")
+            if parts.len() >= 3 { return .Some(parts[1].clone()) }
+        }
+        for i in 0..trimmed.len() {
+            let b = trimmed.byte(i)
+            if b == '{' || b == '[' { depth += 1 }
+            if b == '}' || b == ']' { depth -= 1 }
+        }
     }
     .None
 }
@@ -40,17 +56,85 @@ pub fn vercel_name(package_name: str) -> str {
     std.text.ascii_lower_str(package_name).replace("_", "-").replace(".", "-")
 }
 
-/// The literal port in `http.serve(8080)` or `http.listen(8080)`, when the source has one.
-pub fn literal_port(source: str) -> Option<u16> {
-    for call in ["http.serve(", "http.listen("] {
+/// Every distinct literal port in calls such as `http.serve(8080)` or `http.listen_on(addr, 8080)`.
+pub fn literal_ports(source: str) -> Vec<u16> {
+    let ports: Vec<u16> = []
+    for call in [
+        ("http.serve(", 0u64), ("http.serve_with(", 0u64), ("http.listen(", 0u64), ("http.listen_reuseport(", 0u64),
+        ("http.listen_on(", 1u64), ("http.listen_reuseport_on(", 1u64), ("http.listen_shards(", 1u64),
+    ] {
         for line in source.lines() {
             let trimmed = line.trim()
             if trimmed.starts_with("//") { continue }
-            let pieces = trimmed.split(call)
-            if pieces.len() < 2 { continue }
-            let digits = pieces[1].split(")")
-            if let_port(digits[0]) is .Some(port) { return .Some(port) }
+            let pieces = trimmed.split(call.0)
+            let quotes: u64 = 0
+            for i in 1..pieces.len() {
+                // An odd number of quotes before the call means it sits inside a string.
+                quotes += pieces[i - 1].split("\"").len() - 1
+                if quotes % 2 == 1 { continue }
+                let arguments = pieces[i].split(")")[0].split(",")
+                if arguments.len() <= call.1 { continue }
+                if let_port(arguments[call.1]) is .Some(port) {
+                    if !ports.contains(port) { ports.push(port) }
+                }
+            }
         }
+    }
+    ports
+}
+
+/// The value of the first `"key": "..."` pair in compact or indented JSON.
+pub fn json_string(json: str, key: str) -> Option<str> {
+    let parts = json.split("\"$key\"")
+    if parts.len() < 2 { return .None }
+    let quoted = parts[1].split("\"")
+    if quoted.len() < 3 || quoted[0].trim() != ":" { return .None }
+    .Some(quoted[1].clone())
+}
+
+/// The team in the `owner` object of `vercel project inspect --json`.
+pub fn owner_slug(json: str) -> Option<str> {
+    let parts = json.split("\"owner\"")
+    if parts.len() < 2 { return .None }
+    json_string(parts[1], "slug")
+}
+
+/// The major number in the output of `vercel --version`.
+pub fn major_version(output: str) -> Option<u16> {
+    for word in output.trim().split(" ") {
+        let parts = word.split(".")
+        if parts.len() >= 3 {
+            let major: Option<u16> = try std.num.parse_u16(parts[0].trim())
+            if major is .Some(number) { return .Some(number) }
+        }
+    }
+    .None
+}
+
+/// `git ls-files -z` output as ignore rules anchored to this folder, with pattern characters taken
+/// literally. The lock file stays, since the remote build needs it.
+pub fn anchored(listed: str) -> str {
+    let out = ""
+    for path in listed.split("\0") {
+        if path.is_empty() || path == "package.lock" { continue }
+        let literal = path.replace("\\", "\\\\").replace("*", "\\*").replace("?", "\\?").replace("[", "\\[").replace("]", "\\]")
+        out.push("/$literal\n")
+    }
+    out
+}
+
+/// The first rule in `wanted` that `theirs` lacks.
+pub fn first_missing_line(wanted: str, theirs: str) -> Option<str> {
+    let have = "\n${theirs.replace("\r", "")}\n"
+    let covers_env = have.contains("\n.env*\n")
+    for line in wanted.lines() {
+        if line.is_empty() || line.starts_with("#") || line.starts_with("!") { continue }
+        if line == "target" || line == "node_modules" { continue }
+        // The Vercel CLI never uploads its own folder.
+        if line == ".vercel" || line == "/.vercel/" { continue }
+        if covers_env && line.starts_with("/.env") { continue }
+        // `!rule` says the file is meant to be uploaded after all.
+        if !have.contains("\n$line\n") && !have.contains("\n!$line\n") { return .Some(line.clone()) }
     }
     .None
 }

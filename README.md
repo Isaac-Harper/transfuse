@@ -25,3 +25,7 @@ Needs `blood` and a logged-in `vercel` CLI.
 - The installer serves an Apple silicon Mac binary only.
 - The proxy forwards a fixed list of request headers; custom headers do not reach the app.
 - No WebSocket upgrade.
+- No path dependencies or workspaces: only the app folder is uploaded.
+- Files Git ignores are not uploaded. To ship an ignored folder, edit `.vercelignore`, remove its first line and add `!/folder/`.
+- Needs Vercel CLI 55 or newer.
+- The port must be a literal in a `serve` or `listen` call, or the app must read `PORT`, else pass `--app-port`.

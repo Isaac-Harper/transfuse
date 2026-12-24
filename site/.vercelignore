@@ -1,0 +1,8 @@
+# Kept by hand: the download in dist/ is ignored by Git but must be uploaded.
+.env*
+.git
+.blood
+/.blood/
+/.env.local
+/.vercel/
+!/dist/

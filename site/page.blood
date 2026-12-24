@@ -25,152 +25,194 @@ pub fn page() -> http.SafeHtml {
     b.open("head", [])
     b.void_elem("meta", [("charset", "utf-8")])
     b.void_elem("meta", [("name", "viewport"), ("content", "width=device-width, initial-scale=1")])
-    b.elem("title", [], "transfuse: deploy Blood to Vercel in one command")
-    b.void_elem("meta", [("name", "description"), ("content", "transfuse puts a Blood web app on Vercel from your terminal. No Dockerfile to write, no proxy to configure.")])
+    b.elem("title", [], "transfuse: deploy Blood in one command")
+    b.void_elem("meta", [("name", "description"), ("content", "transfuse puts a Blood web app on your own Vercel account from one command. Early software for Apple silicon Macs.")])
     b.void_elem("meta", [("property", "og:title"), ("content", "Deploy Blood in one command")])
     b.void_elem("meta", [("property", "og:description"), ("content", "Your Blood web app on your own Vercel account, from one command.")])
-    b.raw(FONTS)
+    b.void_elem("meta", [("name", "color-scheme"), ("content", "light dark")])
+    b.void_elem("link", [("rel", "icon"), ("href", FAVICON)])
+    b.void_elem("link", [("rel", "preconnect"), ("href", "https://fonts.gstatic.com"), ("crossorigin", "")])
+    b.void_elem("link", [("rel", "stylesheet"), ("href", FONTS)])
     b.raw(STYLE)
     b.close("head")
     b.open("body", [])
+    header(mut b)
+    b.open("main", [("id", "top")])
     hero(mut b)
     steps(mut b)
     chores(mut b)
-    code(mut b)
+    app(mut b)
     questions(mut b)
     closing(mut b)
+    b.close("main")
+    b.open("footer", [("class", "wrap foot small muted")])
+    b.elem("p", [], "This page is a Blood server, built with Blood's HTML builder and deployed with transfuse.")
+    b.elem("p", [], "Early software. Not affiliated with Vercel or the makers of Blood.")
+    b.close("footer")
     b.raw(SCRIPT)
     b.close("body")
     b.raw("</html>")
     b.finish()
 }
 
-fn command_box(mut b: http.HtmlBuf, id: str, command: str) {
-    b.open("div", [("class", "command")])
-    b.elem("span", [("aria-hidden", "true")], "$$")
-    b.elem("code", [("id", id.clone())], command)
-    b.elem("button", [("type", "button"), ("data-copy", id.clone())], "Copy")
-    b.close("div")
-}
-
-fn hero(mut b: http.HtmlBuf) {
-    b.open("header", [("class", "hero")])
-    b.open("nav", [("class", "wrap")])
-    b.open("a", [("class", "logo"), ("href", "/")])
-    b.raw(DROP)
+fn header(mut b: http.HtmlBuf) {
+    b.open("header", [("class", "wrap nav")])
+    b.open("a", [("class", "brand"), ("href", "#top"), ("aria-label", "transfuse home")])
+    b.raw(MARK)
     b.text("transfuse")
     b.close("a")
-    b.open("div", [])
+    b.open("nav", [("class", "nav__links"), ("aria-label", "Primary")])
     b.elem("a", [("href", "#how")], "How it works")
-    b.elem("a", [("href", "#questions")], "Questions")
-    b.elem("a", [("href", "#install"), ("class", "pill")], "Install")
-    b.close("div")
+    b.elem("a", [("href", "#faq")], "Questions")
+    b.open("button", [("class", "theme"), ("type", "button"), ("hidden", ""), ("aria-label", "Switch theme")])
+    b.raw(THEME_ICON)
+    b.close("button")
+    b.elem("a", [("class", "btn"), ("href", "#install")], "Install")
     b.close("nav")
-
-    b.open("div", [("class", "wrap split")])
-    b.open("div", [])
-    b.elem("p", [("class", "kicker")], "Blood web apps, on Vercel")
-    b.elem("h1", [], "Deploy Blood in one command.")
-    b.elem("p", [("class", "lead")], "transfuse takes the Blood server in your folder and puts it online, with HTTPS, on your own Vercel account. No Dockerfile to write. No proxy to configure.")
-    b.open("div", [("id", "install")])
-    command_box(mut b, "install-command", install_command())
-    b.close("div")
-    b.open("p", [("class", "under")])
-    b.text("Apple silicon Macs. ")
-    b.elem("a", [("href", "/install.sh")], "Read the install script")
-    b.close("p")
-    b.close("div")
-
-    b.open("figure", [("class", "terminal"), ("aria-label", "A first deploy with transfuse")])
-    b.elem("figcaption", [], "~/transfuse_demo")
-    b.open("pre", [])
-    for line in [
-        ("typed", "$$ transfuse --prod"),
-        ("", "transfuse: transfuse_demo.main on Blood 0.0.22, app port 8080"),
-        ("", "transfuse: checking the code"),
-        ("", "transfuse: creating the Vercel project transfuse-demo"),
-        ("", "transfuse: deploying to Production"),
-        ("done", "Production: https://transfuse-demo.vercel.app"),
-        ("typed", "$$ curl https://transfuse-demo.vercel.app"),
-        ("", "hello from a fresh Blood app"),
-    ] {
-        b.elem("span", [("class", line.0.clone())], line.1)
-    }
-    b.close("pre")
-    b.close("figure")
-    b.close("div")
+    b.open("details", [("class", "menu")])
+    b.elem("summary", [], "Menu")
+    b.open("nav", [("class", "menu__panel"), ("aria-label", "Mobile")])
+    b.elem("a", [("href", "#how")], "How it works")
+    b.elem("a", [("href", "#faq")], "Questions")
+    b.elem("a", [("class", "btn btn--solid"), ("href", "#install")], "Install")
+    b.close("nav")
+    b.close("details")
     b.close("header")
 }
 
+fn install_slab(mut b: http.HtmlBuf, id: str) {
+    b.open("div", [("class", "slab__head label")])
+    b.elem("span", [], "Install")
+    b.elem("span", [], "macOS, Apple silicon")
+    b.close("div")
+    b.open("div", [("class", "slab__row")])
+    b.elem("code", [("class", "slab__cmd"), ("id", id.clone())], install_command())
+    b.elem("button", [("class", "copy"), ("type", "button"), ("data-copy", id.clone()), ("aria-live", "polite"), ("hidden", "")], "Copy")
+    b.close("div")
+}
+
+fn section_head(mut b: http.HtmlBuf, label: str, id: str, title: str) {
+    b.elem("p", [("class", "label eyebrow")], label)
+    b.elem("h2", [("class", "h2"), ("id", id.clone())], title)
+}
+
+fn hero(mut b: http.HtmlBuf) {
+    b.open("section", [("class", "wrap hero"), ("aria-labelledby", "h1")])
+    b.elem("p", [("class", "label eyebrow rise"), ("style", "--i:0")], "Blood web apps, on Vercel")
+    b.elem("h1", [("id", "h1"), ("class", "display rise"), ("style", "--i:1")], "Deploy Blood in one command.")
+    b.open("div", [("class", "hero__grid")])
+    b.elem("p", [("class", "lead rise"), ("style", "--i:2; grid-area: lead")], "transfuse takes the Blood server in your folder and puts it online, with HTTPS, on your own Vercel account. No Dockerfile to write. No proxy to configure.")
+    b.open("div", [("class", "slab slab--lg rise"), ("id", "install"), ("style", "--i:3; grid-area: slab")])
+    install_slab(mut b, "cmd-hero")
+    b.close("div")
+    b.open("p", [("class", "meta small rise"), ("style", "--i:4; grid-area: meta")])
+    b.elem("span", [("class", "chip label chip--ink")], "Early software")
+    b.open("span", [("class", "muted")])
+    b.text("Apple silicon Macs. ")
+    b.elem("a", [("href", "/install.sh")], "Read the install script")
+    b.text(".")
+    b.close("span")
+    b.close("p")
+    b.open("figure", [("class", "panel rise"), ("style", "--i:5; grid-area: term")])
+    b.open("figcaption", [("class", "panel__bar label")])
+    b.elem("span", [], "~/transfuse_demo")
+    b.elem("span", [], "Output")
+    b.close("figcaption")
+    b.open("pre", [("class", "wrap-lines")])
+    b.raw(TERMINAL)
+    b.close("pre")
+    b.close("figure")
+    b.close("div")
+    b.close("section")
+}
+
 fn steps(mut b: http.HtmlBuf) {
-    b.open("section", [("id", "how"), ("class", "wrap")])
-    b.elem("h2", [], "From folder to URL in three moves.")
+    b.open("section", [("class", "section band-wash"), ("id", "how"), ("aria-labelledby", "how-h")])
+    b.open("div", [("class", "wrap")])
+    b.open("div", [("class", "head")])
+    section_head(mut b, "How it works", "how-h", "From folder to URL in three moves.")
+    b.close("div")
     b.open("ol", [("class", "steps")])
     for step in [
-        ("Install what it drives", "You need Blood and the Vercel CLI, logged in. transfuse uses both, so your account and your code stay yours.", "vercel login"),
-        ("Ship it", "Run it in the folder that holds package.blood. It checks your code first, so a type error stops here and not halfway through a build.", "transfuse --prod"),
-        ("Keep going", "After the first deploy, leave off the flag to get a preview URL for each change. Add it again when you are ready.", "transfuse"),
+        ("Step 1", "Install what it drives", "You need Blood and the Vercel CLI, logged in. transfuse uses both, so your account and your code stay yours.", "vercel login"),
+        ("Step 2", "Ship it", "Run it in the folder that holds package.blood. It checks your code first, so a type error stops here and not halfway through a build.", "transfuse --prod"),
+        ("Step 3", "Keep going", "After the first deploy, leave off the flag for a private preview of each change. Add it again to update the public site.", "transfuse"),
     ] {
-        b.open("li", [])
-        b.elem("h3", [], step.0)
-        b.elem("p", [], step.1)
-        b.elem("code", [], step.2)
+        b.open("li", [("class", "step")])
+        b.elem("span", [("class", "label step__n")], step.0)
+        b.elem("h3", [("class", "h3")], step.1)
+        b.elem("p", [("class", "muted")], step.2)
+        b.elem("code", [("class", "cmd")], step.3)
         b.close("li")
     }
     b.close("ol")
+    b.close("div")
     b.close("section")
 }
 
 fn chores(mut b: http.HtmlBuf) {
-    b.open("section", [("class", "band")])
+    b.open("section", [("class", "section"), ("aria-labelledby", "chores-h")])
     b.open("div", [("class", "wrap")])
-    b.elem("h2", [], "The parts you no longer do by hand.")
-    b.elem("p", [("class", "intro")], "Each of these can sink a first deploy.")
-    b.open("dl", [])
+    b.open("div", [("class", "head")])
+    section_head(mut b, "Skipped", "chores-h", "The parts you no longer do by hand.")
+    b.elem("p", [("class", "muted")], "Each of these can sink a first deploy.")
+    b.close("div")
+    b.open("div", [("class", "chores")])
     for chore in [
         ("Write a Dockerfile", "It builds your app with the same Blood version you have installed, and fetches your locked packages."),
-        ("Work out the port", "It reads http.serve(8080) from your source. Your code does not change."),
-        ("Chase a 431 error", "Blood's server rejects more than 32 request headers, which a browser can exceed. A small proxy passes on the ones apps use."),
+        ("Work out the port", "It reads http.serve(8080) from your source. When it cannot tell, it asks instead of guessing."),
+        ("Chase a 431 error", "Blood's server rejects more than 32 request headers, which a browser can exceed. A small proxy passes on the common ones."),
         ("Hit a 502 on a cold start", "The proxy waits until your app is listening before it takes traffic."),
     ] {
-        b.open("div", [])
-        b.elem("dt", [], chore.0)
-        b.elem("dd", [], chore.1)
-        b.close("div")
+        b.open("article", [("class", "chore")])
+        b.elem("h3", [("class", "h3")], chore.0)
+        b.elem("p", [], chore.1)
+        b.close("article")
     }
-    b.close("dl")
+    b.close("div")
     b.close("div")
     b.close("section")
 }
 
-fn code(mut b: http.HtmlBuf) {
-    b.open("section", [("class", "wrap split")])
-    b.open("div", [])
-    b.elem("h2", [], "This is a whole app.")
-    b.elem("p", [("class", "intro")], "An ordinary Blood server, with the http package in package.blood. Nothing in it knows about Vercel.")
-    b.elem("p", [("class", "intro")], "transfuse writes its setup next to your code, where you can read it and change hosts later:")
-    b.open("ul", [])
-    for file in ["Dockerfile", ".dockerignore", "vercel.json", ".transfuse/nginx.conf", ".transfuse/start.sh"] {
+fn app(mut b: http.HtmlBuf) {
+    b.open("section", [("class", "section band-wash"), ("aria-labelledby", "app-h")])
+    b.open("div", [("class", "wrap app")])
+    b.open("div", [("class", "app__copy")])
+    section_head(mut b, "Nothing hidden", "app-h", "This is a whole app.")
+    b.elem("p", [("class", "muted")], "An ordinary Blood server. Nothing in it knows about Vercel. Put both files in one folder, then run blood pkg lock.")
+    b.elem("p", [("class", "muted")], "transfuse writes its setup next to your code, where you can read it and change hosts later:")
+    b.open("ul", [("class", "files")])
+    for file in ["Dockerfile", ".dockerignore", ".vercelignore", "vercel.json", ".transfuse/nginx.conf", ".transfuse/start.sh"] {
         b.elem("li", [], file)
     }
     b.close("ul")
-    b.elem("p", [("class", "intro")], "A file you wrote yourself is never overwritten.")
+    b.elem("p", [("class", "muted")], "To keep your own edits, delete the generated-by line at the top of a file.")
     b.close("div")
-    b.open("figure", [("class", "terminal")])
-    b.elem("figcaption", [], "main.blood")
-    b.elem("pre", [], EXAMPLE)
+    b.open("figure", [("class", "panel")])
+    for file in [("main.blood", EXAMPLE), ("package.blood", MANIFEST)] {
+        b.open("figcaption", [("class", "panel__bar label")])
+        b.elem("span", [], file.0)
+        b.elem("span", [], "Blood")
+        b.close("figcaption")
+        b.elem("pre", [("class", "wrap-lines")], file.1)
+    }
     b.close("figure")
+    b.close("div")
     b.close("section")
 }
 
 fn questions(mut b: http.HtmlBuf) {
-    b.open("section", [("id", "questions"), ("class", "wrap narrow")])
-    b.elem("h2", [], "Fair questions.")
+    b.open("section", [("class", "section"), ("id", "faq"), ("aria-labelledby", "faq-h")])
+    b.open("div", [("class", "wrap faq-wrap")])
+    section_head(mut b, "Questions", "faq-h", "Fair questions.")
+    b.open("div", [("class", "faq")])
     for item in [
         ("What does it cost?", "transfuse is free to download. Vercel bills your builds and traffic under your own plan."),
         ("Where does my code go?", "To Vercel, which builds it in your account. transfuse sends nothing anywhere else."),
-        ("Why did my first preview fail?", "Vercel makes a new project's first deploy a Production one. Run transfuse --prod once."),
-        ("What does not work yet?", "WebSockets, and custom request headers: the proxy forwards a fixed list that includes cookies and authorization. The download is for Apple silicon Macs only."),
+        ("Why does the first run need --prod?", "Vercel makes a new project's first deploy a Production one, so transfuse asks you to say so."),
+        ("What does not work yet?", "WebSockets, path dependencies, and your own custom request headers: the proxy forwards a fixed list of common ones. The download is for Apple silicon Macs only."),
+        ("Is anything left out of the upload?", "Everything Git ignores. If your app needs an ignored folder, such as built assets, edit .vercelignore and remove its generated-by line."),
+        ("Can my app keep data?", "Not on its own disk. Vercel stops idle containers, so anything saved in memory or in a local file can disappear."),
         ("Is Blood ready for production?", "Blood is early pre-alpha and changes often. Treat this as a way to try it in public, not to run a bank."),
         ("Is this official?", "No. It is an independent project, not affiliated with Vercel or the makers of Blood."),
         ("How do I remove it?", "Delete ~/.local/bin/transfuse, and the files listed above from your project."),
@@ -180,20 +222,39 @@ fn questions(mut b: http.HtmlBuf) {
         b.elem("p", [], item.1)
         b.close("details")
     }
+    b.close("div")
+    b.close("div")
     b.close("section")
 }
 
 fn closing(mut b: http.HtmlBuf) {
-    b.open("footer", [])
-    b.open("div", [("class", "wrap narrow")])
-    b.elem("h2", [], "Put something online tonight.")
-    command_box(mut b, "install-again", install_command())
-    b.elem("p", [("class", "under")], "This page is a Blood server, built with Blood's HTML builder and deployed with transfuse.")
+    b.open("section", [("class", "band-red cta"), ("aria-labelledby", "cta-h")])
+    b.open("div", [("class", "wrap")])
+    b.elem("h2", [("class", "h2"), ("id", "cta-h")], "Put something online tonight.")
+    b.open("div", [("class", "slab slab--inverse")])
+    install_slab(mut b, "cmd-cta")
     b.close("div")
-    b.close("footer")
+    b.close("div")
+    b.close("section")
 }
 
-const DROP: str = r#"<svg viewBox="0 0 24 32" width="18" height="24" aria-hidden="true"><path fill="currentColor" d="M12 0C12 0 0 14 0 21a12 11 0 0 0 24 0C24 14 12 0 12 0Z"/></svg>"#
+const MARK: str = r#"<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M16 2C16 2 6 13.5 6 20a10 10 0 0 0 20 0C26 13.5 16 2 16 2ZM11.5 15.5 20 21l-8.5 5.5v-3.3L15.5 21l-4-2.2Z"/></svg>"#
+
+const THEME_ICON: str = r#"<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor"/></svg>"#
+
+const FAVICON: str = r#"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23C8102E' fill-rule='evenodd' d='M16 2C16 2 6 13.5 6 20a10 10 0 0 0 20 0C26 13.5 16 2 16 2ZM11.5 15.5 20 21l-8.5 5.5v-3.3L15.5 21l-4-2.2Z'/%3E%3C/svg%3E"#
+
+const FONTS: str = r#"https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap"#
+
+const TERMINAL: str = r#"<span class="t-prompt">$</span> <span class="t-cmd">transfuse --prod</span>
+<span class="t-out">transfuse: transfuse_demo.main on Blood 0.0.22, app port 8080
+transfuse: checking the code
+transfuse: creating the Vercel project transfuse-demo
+transfuse: deploying to Production</span>
+Production: <span class="t-url">https://transfuse-demo.vercel.app</span>
+
+<span class="t-prompt">$</span> <span class="t-cmd">curl https://transfuse-demo.vercel.app</span>
+<span class="t-out">hello from a fresh Blood app</span>"#
 
 const EXAMPLE: str = r#"namespace transfuse_demo
 
@@ -215,83 +276,337 @@ pub fn main() fails { std.sys.IoError, http.RouteConflict } {
     provide { std.sys.Host, Hello } { http.serve(8080)? }
 }"#
 
+const MANIFEST: str = r#"Package {
+    name: "transfuse_demo"
+    version: "0.1.0"
+    entry: "transfuse_demo.main"
+    deps: [
+        Dep { name: "http", source: .Blood, caps: [.Clock, .Fs, .Net, .Process, .Random, .Scheduler] }
+    ]
+    grants: [
+        Grant { via: ["http", "schedule"], caps: [.Clock] }
+        Grant { via: ["http", "tls"], caps: [.Fs] }
+        Grant { via: ["http", "tls.io"], caps: [.Fs, .Net] }
+    ]
+}"#
+
 const SCRIPT: str = r#"<script>
-for (const button of document.querySelectorAll("[data-copy]")) {
-  button.addEventListener("click", async () => {
-    const command = document.getElementById(button.dataset.copy);
-    try {
-      await navigator.clipboard.writeText(command.textContent);
-      button.textContent = "Copied";
-    } catch {
-      getSelection().selectAllChildren(command);
-      button.textContent = "Selected";
+    document.querySelectorAll('[data-copy]').forEach(function (btn) {
+      btn.hidden = false;
+      btn.addEventListener('click', function () {
+        var el = document.getElementById(btn.dataset.copy);
+        var text = el.textContent.trim();
+        var done = function () {
+          btn.dataset.state = 'copied';
+          btn.textContent = 'Copied';
+          setTimeout(function () { btn.dataset.state = ''; btn.textContent = 'Copy'; }, 2000);
+        };
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(done, function () { select(el); });
+        } else { select(el); }
+      });
+    });
+    var menu = document.querySelector('.menu');
+    menu.addEventListener('click', function (e) {
+      if (e.target.closest('a')) menu.open = false;
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+    });
+    var themeBtn = document.querySelector('.theme');
+    themeBtn.hidden = false;
+    themeBtn.addEventListener('click', function () {
+      var root = document.documentElement;
+      var dark = (root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
+      root.dataset.theme = dark ? 'light' : 'dark';
+    });
+    function select(el) {
+      var r = document.createRange(); r.selectNodeContents(el);
+      var s = getSelection(); s.removeAllRanges(); s.addRange(r);
     }
-    setTimeout(() => (button.textContent = "Copy"), 1600);
-  });
-}
 </script>"#
 
-const FONTS: str = r#"<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap">"#
-
 const STYLE: str = r#"<style>
-:root { --paper: #f7f1e8; --ink: #230d10; --soft: #6d5355; --blood: #b3122b; --deep: #2a070d; --line: #e3d6c8; }
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
-body { background: var(--paper); color: var(--ink); font: 17px/1.6 "Bricolage Grotesque", system-ui, sans-serif; }
-a { color: inherit; text-underline-offset: 4px; }
-:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.wrap { width: min(1120px, 100% - 40px); margin: 0 auto; }
-.narrow { max-width: 760px; }
-.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 56px; align-items: center; }
-.split > * { min-width: 0; }
-.hero { background: var(--blood); color: #fff6ee; padding-bottom: 96px; }
-nav { display: flex; justify-content: space-between; align-items: center; padding: 24px 0 72px; }
-nav div { display: flex; gap: 28px; align-items: center; }
-nav a { text-decoration: none; }
-.logo { display: flex; gap: 10px; align-items: center; font-weight: 800; font-size: 22px; }
-.pill { border: 1.5px solid currentColor; border-radius: 99px; padding: 4px 18px; }
-.kicker { font-weight: 600; opacity: .85; }
-h1 { font-size: clamp(3rem, 7.4vw, 5.6rem); line-height: .96; font-weight: 800; letter-spacing: -.035em; margin: 14px 0 26px; }
-h2 { font-size: clamp(2rem, 4.4vw, 3.2rem); line-height: 1.05; font-weight: 800; letter-spacing: -.025em; margin-bottom: 20px; text-wrap: balance; }
-h3 { font-size: 1.3rem; margin-bottom: 8px; }
-.lead { font-size: 1.2rem; max-width: 46ch; margin-bottom: 34px; }
-code, pre, .command span { font-family: "JetBrains Mono", ui-monospace, Menlo, monospace; }
-.command { display: flex; align-items: center; gap: 12px; background: var(--deep); color: #fff6ee; border-radius: 12px; padding: 10px 10px 10px 18px; font-size: 13.5px; text-align: left; }
-.command code { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.5; }
-.command span { color: #ff8a93; }
-button { background: #fff6ee; color: var(--deep); border: 0; border-radius: 8px; padding: 9px 16px; font: 600 14px "Bricolage Grotesque", system-ui, sans-serif; cursor: pointer; }
-button:hover { background: #fff; }
-.under { font-size: 14px; margin-top: 14px; opacity: .85; }
-.terminal { background: var(--deep); color: #f6e7de; border-radius: 16px; overflow: hidden; box-shadow: 0 30px 70px -20px rgb(42 7 13 / .55); }
-figcaption { padding: 12px 20px; border-bottom: 1px solid #4a1b23; font: 12px "JetBrains Mono", ui-monospace, monospace; color: #c99a9d; }
-pre { padding: 20px; font-size: 13px; line-height: 1.85; overflow-x: auto; }
-.hero pre span { display: block; white-space: pre-wrap; overflow-wrap: anywhere; color: #c9aaa8; animation: appear .3s both; }
-.hero pre .typed { color: #fff; font-weight: 600; }
-.hero pre .done { color: #8fe3a8; }
-.hero pre span:nth-child(2) { animation-delay: .5s; } .hero pre span:nth-child(3) { animation-delay: .9s; }
-.hero pre span:nth-child(4) { animation-delay: 1.4s; } .hero pre span:nth-child(5) { animation-delay: 1.9s; }
-.hero pre span:nth-child(6) { animation-delay: 2.9s; } .hero pre span:nth-child(7) { animation-delay: 3.5s; }
-.hero pre span:nth-child(8) { animation-delay: 4s; }
-@keyframes appear { from { opacity: 0; transform: translateY(4px); } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .hero pre span { animation: none !important; } }
-section { padding-top: 112px; padding-bottom: 112px; }
-.steps { list-style: none; counter-reset: step; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 36px; margin-top: 44px; }
-.steps li { counter-increment: step; border-top: 2px solid var(--ink); padding-top: 20px; display: flex; flex-direction: column; }
-.steps li::before { content: counter(step); color: var(--blood); font-size: 3rem; font-weight: 800; line-height: 1; margin-bottom: 16px; }
-.steps p { color: var(--soft); flex: 1; }
-.steps code { margin-top: 20px; background: #efe5d8; border-radius: 8px; padding: 8px 12px; font-size: 14px; }
-.band { background: var(--deep); color: #fff6ee; }
-.band .intro { color: #d3b3b2; }
-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 0 56px; margin-top: 40px; }
-dl > div { border-top: 1px solid #5a2630; padding: 26px 0; }
-dt { font-size: 1.35rem; font-weight: 600; text-decoration: line-through; text-decoration-color: #ff5a6c; text-decoration-thickness: 2px; }
-dd { color: #d3b3b2; margin-top: 6px; }
-.intro { color: var(--soft); margin-bottom: 16px; max-width: 48ch; }
-ul { list-style: none; margin: 0 0 16px; font: 14px/2 "JetBrains Mono", ui-monospace, monospace; }
-details { border-top: 1px solid var(--line); padding: 18px 0; }
-summary { font-weight: 600; font-size: 1.15rem; cursor: pointer; }
-details p { color: var(--soft); margin-top: 8px; }
-footer { background: var(--blood); color: #fff6ee; padding: 96px 0 72px; text-align: center; }
-footer h2 { margin-bottom: 32px; }
-@media (max-width: 560px) { nav div a:not(.pill) { display: none; } section { padding-top: 72px; padding-bottom: 72px; } }
+/* transfuse design language v0.1
+   Plain CSS. No framework. Two font families: Schibsted Grotesk (words) and JetBrains Mono (things you type).
+   Colour rule: five colours. Red is rare: the mark, the install slab, prompts, keywords, struck-through chores. */
+
+:root {
+  /* colour */
+  color-scheme: light dark;
+
+  /* light-dark(light, dark): follows the OS, or [data-theme] on <html> */
+  --gauze: light-dark(#F3F5F1, #0D1012); /* paper */
+  --line: light-dark(#D5DCD6, #2A3230);  /* hairlines and quiet fills */
+  --ink: light-dark(#12161A, #ECEFEA);   /* text */
+  --mute: light-dark(#566360, #96A39E);  /* secondary text */
+  --vein: #C8102E;                       /* the one loud colour, as a surface. Same in both themes */
+  --flag: light-dark(#C8102E, #F64A61);  /* vein used as text, rules and marks: lifted on dark for contrast */
+
+  /* fixed pair for anything sitting on a vein surface */
+  --on-vein: #F3F5F1;
+  --on-vein-ink: #12161A;
+  --edge: light-dark(#12161A, #5C6965);  /* frames and rules: full ink on paper, softened on dark */
+  --wash: color-mix(in oklab, var(--line) 45%, var(--gauze)); /* tint of line + gauze, never a new hue */
+
+  /* type */
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --fs-display: clamp(2.75rem, 0.9rem + 7.6vw, 7rem);
+  --fs-h2: clamp(1.875rem, 1.25rem + 2.6vw, 3rem);
+  --fs-h3: 1.25rem;
+  --fs-body: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+  --fs-small: 0.875rem;
+  --fs-label: 0.75rem;
+  --fs-code: 0.875rem;
+
+  /* space: 4px base */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+  --s-10: 8rem;
+
+  --gutter: clamp(1.25rem, 4vw, 2rem);
+  --measure: 70rem;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --hair: 1px;
+  --rule: 1.5px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--gauze); scroll-behavior: smooth; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+body {
+  margin: 0;
+  background: var(--gauze);
+  color: var(--ink);
+  font: 400 var(--fs-body) / 1.55 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, p, ul, ol, pre, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+img, svg { display: block; max-width: 100%; }
+a { color: inherit; text-decoration-thickness: var(--rule); text-underline-offset: 0.25em; }
+a:hover { text-decoration-color: var(--flag); }
+code, pre, kbd { font-family: var(--font-mono); }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+::selection { background: var(--ink); color: var(--gauze); }
+
+.wrap { width: min(100% - 2 * var(--gutter), var(--measure)); margin-inline: auto; }
+.section { padding-block: clamp(4rem, 8vw, 7.5rem); }
+.band-wash { background: var(--wash); border-block: var(--hair) solid var(--line); }
+.band-red { background: var(--vein); color: var(--on-vein); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* type roles */
+.display { font-size: var(--fs-display); font-weight: 800; line-height: 0.93; letter-spacing: -0.045em; text-wrap: balance; }
+.h2 { font-size: var(--fs-h2); font-weight: 750; line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance; }
+.h3 { font-size: var(--fs-h3); font-weight: 650; line-height: 1.25; letter-spacing: -0.015em; }
+.lead { font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem); line-height: 1.45; text-wrap: pretty; }
+.muted { color: var(--mute); }
+.small { font-size: var(--fs-small); }
+.label {
+  font: 500 var(--fs-label) / 1.2 var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.eyebrow { display: inline-flex; align-items: center; gap: var(--s-3); color: var(--mute); }
+.eyebrow::before { content: ""; width: 1.25rem; height: var(--rule); background: var(--ink); }
+
+/* brand */
+.brand { display: inline-flex; align-items: center; gap: var(--s-2); font-size: 1.25rem; font-weight: 750; letter-spacing: -0.03em; text-decoration: none; color: var(--ink); }
+.brand svg { width: 1.5rem; height: 1.5rem; color: var(--flag); }
+
+/* nav */
+.nav { display: flex; align-items: center; justify-content: space-between; padding-block: var(--s-5); }
+.nav__links { display: flex; align-items: center; gap: var(--s-5); font-size: var(--fs-small); font-weight: 600; }
+.nav__links a:not(.btn) { text-decoration: none; padding-block: var(--s-3); }
+.nav__links a:not(.btn):hover { text-decoration: underline; text-decoration-color: var(--flag); }
+
+/* mobile menu: a native <details>, shown under 36rem only */
+.nav { position: relative; }
+.menu { display: none; }
+.menu summary { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; padding-inline: var(--s-4); border: var(--rule) solid var(--edge); border-radius: var(--radius-sm); font-size: var(--fs-small); font-weight: 650; cursor: pointer; list-style: none; }
+.menu summary::-webkit-details-marker { display: none; }
+.menu summary::after { content: "+"; font: 400 1.25rem / 1 var(--font-mono); color: var(--mute); }
+.menu summary:hover { background: var(--wash); }
+.menu[open] summary { background: var(--wash); }
+.menu[open] summary::after { content: "\2212"; color: var(--flag); }
+.menu__panel { position: absolute; top: calc(100% - var(--s-2)); left: 0; right: 0; z-index: 20; display: flex; flex-direction: column; padding: var(--s-2) var(--s-4) var(--s-4); background: var(--gauze); border: var(--rule) solid var(--edge); border-radius: var(--radius); }
+.menu__panel a:not(.btn) { display: flex; align-items: center; min-height: 52px; border-bottom: var(--hair) solid var(--line); font-size: 1.125rem; font-weight: 650; letter-spacing: -0.01em; text-decoration: none; }
+.menu__panel a:not(.btn):hover { text-decoration: underline; text-decoration-color: var(--flag); }
+.menu__panel .btn { width: 100%; margin-top: var(--s-4); }
+
+/* theme toggle: follows the OS until clicked */
+.theme { display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink); cursor: pointer; }
+.theme svg { width: 1.375rem; height: 1.375rem; }
+.theme:hover { background: var(--wash); }
+
+/* buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  min-height: 44px; padding: 0 var(--s-5);
+  border: var(--rule) solid var(--ink); border-radius: var(--radius-sm);
+  background: transparent; color: var(--ink);
+  font: 650 0.9375rem / 1 var(--font-sans); text-decoration: none; cursor: pointer;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+.btn:hover { background: var(--ink); color: var(--gauze); }
+.btn--solid { background: var(--vein); border-color: var(--vein); color: var(--on-vein); }
+.btn--solid:hover { background: var(--on-vein-ink); border-color: var(--on-vein-ink); }
+.btn:active { transform: translateY(1px); }
+.btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+
+/* chip */
+.chip { display: inline-flex; align-items: center; gap: var(--s-2); padding: var(--s-1) var(--s-2); border: var(--hair) solid var(--line); border-radius: 6px; color: var(--mute); background: var(--gauze); }
+.chip--ink { border-color: var(--ink); color: var(--ink); }
+
+/* install slab: the one job of the page */
+.slab { background: var(--vein); color: var(--on-vein); border-radius: var(--radius); padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5); }
+.slab__head { display: flex; justify-content: space-between; gap: var(--s-4); padding-bottom: var(--s-3); border-bottom: var(--hair) solid color-mix(in oklab, var(--on-vein) 45%, var(--vein)); }
+.slab__row { display: flex; align-items: center; gap: var(--s-4); padding-top: var(--s-4); }
+.slab__cmd { flex: 1; min-width: 0; font: 500 clamp(0.8125rem, 0.7rem + 0.45vw, 0.9375rem) / 1.6 var(--font-mono); overflow-wrap: anywhere; user-select: all; }
+.slab__cmd::before { content: "$ "; user-select: none; font-weight: 700; }
+.slab :focus-visible { outline-color: var(--on-vein); }
+.slab a { text-decoration-color: var(--on-vein); }
+
+.copy {
+  flex: none; min-width: 6rem; min-height: 44px; padding: 0 var(--s-4);
+  border: 0; border-radius: var(--radius-sm); cursor: pointer;
+  background: var(--on-vein); color: var(--on-vein-ink);
+  font: 600 0.8125rem / 1 var(--font-mono); letter-spacing: 0.02em;
+  transition: background-color 0.15s, color 0.15s;
+}
+.copy:hover { background: var(--on-vein-ink); color: var(--on-vein); }
+.copy[data-state="copied"] { background: var(--on-vein-ink); color: var(--on-vein); }
+/* inverse slab, used on red bands */
+.slab--inverse { background: var(--on-vein); color: var(--on-vein-ink); }
+.slab--inverse .slab__head { border-color: color-mix(in oklab, var(--on-vein-ink) 18%, var(--on-vein)); }
+.slab--inverse .copy { background: var(--vein); color: var(--on-vein); }
+.slab--inverse .copy:hover, .slab--inverse .copy[data-state="copied"] { background: var(--on-vein-ink); }
+.slab--inverse :focus-visible { outline-color: var(--on-vein-ink); }
+
+/* panel: terminal and code share one frame */
+.panel { border: var(--hair) solid var(--edge); border-radius: var(--radius); background: var(--gauze); overflow: hidden; }
+.panel__bar { display: flex; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--s-4); border-bottom: var(--hair) solid var(--edge); background: var(--wash); color: var(--mute); }
+.wrap-lines { white-space: pre-wrap; overflow-wrap: anywhere; }
+.panel pre { padding: var(--s-4) var(--s-5); overflow-x: auto; font: 400 var(--fs-code) / 1.75 var(--font-mono); tab-size: 4; }
+/* terminal tokens */
+.t-prompt { color: var(--flag); font-weight: 700; user-select: none; }
+.t-cmd { font-weight: 700; }
+.t-out { color: var(--mute); }
+.t-url { font-weight: 700; text-decoration: underline; text-decoration-thickness: var(--rule); text-underline-offset: 3px; text-decoration-color: var(--flag); }
+/* Blood syntax tokens */
+.k { color: var(--flag); font-weight: 600; }
+.f { font-weight: 700; }
+.s { background: var(--wash); border-radius: 3px; padding: 0 2px; }
+.p { color: var(--mute); }
+.c { color: var(--mute); font-style: italic; }
+
+/* inline command chip */
+.cmd { display: block; padding: var(--s-3) var(--s-4); background: var(--wash); border: var(--hair) solid var(--line); border-radius: var(--radius-sm); font: 500 var(--fs-code) / 1.4 var(--font-mono); overflow-x: auto; white-space: nowrap; }
+.cmd::before { content: "$ "; color: var(--flag); font-weight: 700; }
+
+/* step */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-6); }
+.step { position: relative; display: flex; flex-direction: column; gap: var(--s-4); padding-top: var(--s-6); border-top: var(--rule) solid var(--edge); }
+.step::before { content: ""; position: absolute; top: -7px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--gauze); border: var(--rule) solid var(--edge); }
+.band-wash .step::before { background: var(--wash); }
+.step__n { color: var(--mute); }
+.step .cmd { margin-top: auto; }
+
+/* struck chore */
+.chores { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s-7); }
+.chore { padding-block: var(--s-5) var(--s-6); border-top: var(--hair) solid var(--edge); }
+.chore .h3 { display: inline; text-decoration: line-through; text-decoration-color: var(--flag); text-decoration-thickness: 2px; }
+.chore p { margin-top: var(--s-3); color: var(--mute); max-width: 44ch; }
+
+/* file list */
+.files { font: 500 var(--fs-code) / 1.4 var(--font-mono); }
+.files li { padding-block: var(--s-2); border-top: var(--hair) solid var(--line); }
+.files li:last-child { border-bottom: var(--hair) solid var(--line); }
+
+/* faq */
+.faq details { border-top: var(--hair) solid var(--edge); }
+.faq details:last-child { border-bottom: var(--hair) solid var(--edge); }
+.faq summary { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 44px; padding-block: var(--s-4); font-size: 1.125rem; font-weight: 650; letter-spacing: -0.01em; cursor: pointer; list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; font: 400 1.5rem / 1 var(--font-mono); color: var(--mute); }
+.faq details[open] summary::after { content: "\2212"; color: var(--flag); }
+.faq summary:hover { text-decoration: underline; text-decoration-color: var(--flag); text-decoration-thickness: var(--rule); text-underline-offset: 0.25em; }
+.faq details p { padding-bottom: var(--s-5); max-width: 60ch; color: var(--mute); }
+
+@media (max-width: 52rem) {
+  .steps { grid-template-columns: 1fr; gap: 0; }
+  .step { border-top: 0; border-left: var(--rule) solid var(--edge); padding: 0 0 var(--s-6) var(--s-5); }
+  .step:last-child { padding-bottom: 0; }
+  .step::before { top: 4px; left: -7px; }
+  .chores { grid-template-columns: 1fr; }
+}
+@media (max-width: 36rem) {
+  .nav__links a { display: none; }
+  .nav__links { margin-left: auto; gap: 0; }
+  .nav { gap: var(--s-2); }
+  .menu { display: block; }
+  .slab { padding: var(--s-4); }
+  .slab__row { flex-direction: column; align-items: stretch; }
+  .copy { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; animation: none !important; }
+}
+
+
+    .hero { padding-block: clamp(1rem, 4vw, 3rem) clamp(4rem, 8vw, 7rem); }
+    .hero .display { margin-top: var(--s-5); max-width: 12ch; }
+    .hero__grid {
+      display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+      grid-template-areas: "slab slab" "meta meta" "lead term";
+      column-gap: clamp(2rem, 5vw, 4.5rem); row-gap: var(--s-5);
+      margin-top: clamp(2rem, 4vw, 3.5rem); align-items: start;
+    }
+    .hero__grid .lead { margin-top: var(--s-6); }
+    .hero__grid .panel { margin-top: var(--s-6); }
+    .slab--lg { padding: var(--s-5) var(--s-5) var(--s-5) var(--s-6); }
+    .slab--lg .slab__cmd { font-size: clamp(0.8125rem, 0.6rem + 0.7vw, 1.1875rem); }
+    .meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); }
+
+    .head { display: flex; flex-direction: column; gap: var(--s-4); margin-bottom: clamp(2.5rem, 5vw, 4rem); }
+    .head p { max-width: 36em; }
+
+    .app { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: start; }
+    .app__copy { display: flex; flex-direction: column; gap: var(--s-5); }
+    .app__copy .files { margin-top: var(--s-2); }
+
+    .faq-wrap { max-width: 46rem; margin-inline: auto; }
+    .faq-wrap .h2 { margin-bottom: var(--s-6); }
+
+    .cta { text-align: center; padding-block: clamp(4rem, 9vw, 8rem); }
+    .cta .slab { max-width: 46rem; margin: var(--s-7) auto 0; text-align: left; }
+    .cta .h2 { font-size: clamp(2.25rem, 1rem + 5vw, 5rem); letter-spacing: -0.045em; }
+
+    .foot { padding-block: var(--s-6); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-4) var(--s-7); }
+    .foot p { max-width: 36em; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .rise { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+      @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+    }
+    @media (max-width: 52rem) {
+      .app { grid-template-columns: 1fr; }
+      .hero__grid { grid-template-columns: 1fr; grid-template-areas: "lead" "slab" "meta" "term"; }
+      .hero__grid .lead, .hero__grid .panel { margin-top: 0; }
+      .hero__grid .panel { margin-top: var(--s-4); }
+    }
+.panel pre + .panel__bar { border-top: var(--hair) solid var(--edge); }
 </style>"#

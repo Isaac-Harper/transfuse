@@ -14,9 +14,12 @@ test "refuses names that could inject into the Dockerfile" {
 }
 
 test "finds a literal port and ignores comments" {
-    assert literal_port("    http.serve(8080)?\n") == .Some(8080)
-    assert literal_port("// http.serve(9999)\n    http.listen(4000)?\n") == .Some(4000)
-    assert literal_port("    http.serve(port())?\n") == .None
+    assert literal_ports("    http.serve(8080)?\n") == [8080]
+    assert literal_ports("// http.serve(9999)\n    http.listen(4000)?\n") == [4000]
+    assert literal_ports("    http.serve(port())?\n").is_empty()
+    assert literal_ports("    http.serve_with(4000, config)?\n") == [4000]
+    assert literal_ports("    http.listen_on(http.ANY_ADDR, 9000)?\n") == [9000]
+    assert literal_ports("    http.serve(PORT)?\n").is_empty()
 }
 
 test "reads the toolchain version" {
@@ -29,7 +32,7 @@ test "names the Vercel project" {
 }
 
 test "the proxy forwards fewer headers than Blood's limit" {
-    let project = Project { name: "a", entry: "a.main", toolchain: "0.0.22", app_port: 8080, has_lock: false }
+    let project = Project { name: "a", entry: "a.main", toolchain: "0.0.22", app_port: 8080, has_lock: false, gitignore: "server.key\n" }
     let config = nginx_config(project)
     assert config.split("proxy_set_header ").len() - 1 < 32
     assert config.contains("proxy_pass http://127.0.0.1:8080;")
@@ -43,4 +46,61 @@ test "reading source skips the .blood cache folder" {
         std.sys.write_text("app/package.blood", "Package {}\n")?
         assert read_source("app")? == "http.serve(8080)?\n"
     }
+}
+
+test "a dependency block above the name does not become the name" {
+    let manifest = "Package {\n    deps: [\n        Dep {\n            name: \"http\"\n        }\n    ]\n    name: \"blog\"\n}\n"
+    assert manifest_field(manifest, "name") == .Some("blog")
+}
+
+test "reads a port before a comma and not one inside a string" {
+    assert literal_ports("http.serve(3000, extra)?\n") == [3000]
+    assert literal_ports("say(\"http.serve(1234)\")\n").is_empty()
+}
+
+test "reading a source tree includes nested folders" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("src/server")?
+        std.sys.write_text("src/server/app.blood", "http.serve(8080)?\n")?
+        assert read_tree("src")? == "http.serve(8080)?\n"
+    }
+}
+
+test "secrets the project ignores are not uploaded" {
+    let ignored = vercelignore("server.key\n")
+    assert ignored.starts_with(MARKER)
+    assert ignored.contains("\nserver.key\n")
+    assert ignored.contains("\n.env*\n")
+}
+
+test "two different ports are both reported" {
+    assert literal_ports("http.serve(8080)?\nhttp.serve(3000)?\nhttp.serve(8080)?\n").len() == 2
+}
+
+test "reads the team and project id from Vercel's JSON" {
+    assert owner_slug("{\"name\":\"a\",\n \"owner\": {\n  \"name\": \"N\",\n  \"slug\": \"team-a\"\n }}") == .Some("team-a")
+    assert json_string("{\"projectId\":\"prj_1\",\"orgId\":\"team_1\"}", "projectId") == .Some("prj_1")
+}
+
+test "a user's .vercelignore must cover what would leak" {
+    let wanted = vercelignore(anchored("server.key\0config/local.pem\0package.lock\0"))
+    assert wanted.contains("/config/local.pem\n")
+    assert !wanted.contains("\n/package.lock")
+    assert first_missing_line(wanted, "docs\n") == .Some("/server.key")
+    assert first_missing_line(wanted, wanted) == .None
+    assert first_missing_line("/dist/\n", "!/dist/\n") == .None
+}
+
+test "reads the Vercel CLI's major version" {
+    assert major_version("69.10.0\n") == .Some(69)
+    assert major_version("Vercel CLI 50.0.0\n") == .Some(50)
+}
+
+test "two calls on one line are both read" {
+    assert literal_ports("if dev { http.serve(3000)? } else { http.serve(8080)? }\n").len() == 2
+}
+
+test "odd names are literal and an env rule covers env files" {
+    assert anchored("x[1].pem\0") == "/x\\[1\\].pem\n"
+    assert first_missing_line("/.env.local\n.env*\n", ".env*\r\n") == .None
 }

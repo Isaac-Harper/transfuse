@@ -35,19 +35,34 @@ pub fn main() -> u8 needs { std.sys.Host } {
 
 priv fn deploy(args: Arguments) needs { std.sys.Host } fails { Stop, std.sys.IoError, std.Malformed } {
     let project = read_project(args.app_port)?
+    let unlinked = !std.sys.Fs.exists(".vercel/project.json")?
+    if !args.init {
+        require_vercel()?
+        if unlinked && !args.prod {
+            fail .Refused { reason: "a new Vercel project's first deploy is always Production; run transfuse --prod" }
+        }
+    }
     say("${project.entry} on Blood ${project.toolchain}, app port ${project.app_port}")
+    if !args.init {
+        say("checking the code")
+        run_shown("blood", ["check"])?
+    }
     write_files(project)?
     if args.init {
         say("files written; run transfuse to deploy")
         return
     }
-    say("checking the code")
-    run_shown("blood", ["check"])?
-    link(project, args.scope)?
+    let scope = link(project, args.scope)?
     say(if args.prod { "deploying to Production" } else { "deploying a preview" })
-    let command = vercel(["deploy", "--yes"], args.scope)
+    let command = vercel(["deploy", "--yes"], scope)
+    // Naming the project makes a stale link fail instead of creating or adopting another one.
+    if json_string(std.sys.Fs.read_text(".vercel/project.json")?, "projectId") is .Some(id) {
+        command.args.push("--project")
+        command.args.push(id)
+    }
     if args.prod { command.args.push("--prod") }
     run_command(command)?
+    if !args.prod { say("previews ask for your Vercel login; --prod gives a public URL") }
 }
 
 priv fn read_project(port_flag: Option<u16>) -> Project needs { std.sys.Host } fails { Stop, std.sys.IoError, std.Malformed } {
@@ -55,15 +70,18 @@ priv fn read_project(port_flag: Option<u16>) -> Project needs { std.sys.Host } f
         fail .Refused { reason: "no package.blood here; run this in a Blood project folder" }
     }
     let manifest = std.sys.Fs.read_text("package.blood")?
+    if manifest.contains(".Path") || std.sys.Fs.exists("../workspace.blood")? {
+        fail .Refused { reason: "only this folder is uploaded, so path dependencies and workspace members cannot build yet" }
+    }
     let name = manifest_field(manifest, "name") ?? ""
     let entry = manifest_field(manifest, "entry") ?? ""
     if !is_plain_name(name) || !is_plain_name(entry) {
         fail .Refused { reason: "package.blood needs a plain name and an entry such as \"app.main\"" }
     }
     let source = read_source(".")?
-    if std.sys.Fs.exists("src")? { source.push(read_source("src")?) }
-    if !source.contains("http.serve") && !source.contains("http.listen") {
-        fail .Refused { reason: "no http.serve or http.listen call found, so there is nothing to serve" }
+    if std.sys.Fs.exists("src")? { source.push(read_tree("src")?) }
+    if port_flag is .None && !source.contains("http.serve") && !source.contains("http.listen") {
+        fail .Refused { reason: "no http.serve or http.listen call found, so there is nothing to serve; a starter app is at https://transfuse.dev" }
     }
     let version = std.sys.command("blood")
     version.args.push("--version")
@@ -74,8 +92,26 @@ priv fn read_project(port_flag: Option<u16>) -> Project needs { std.sys.Host } f
     let .Some(toolchain) = toolchain_version(ran.stdout) else {
         fail .Refused { reason: "could not read the Blood version" }
     }
-    let app_port = port_flag ?? literal_port(source) ?? DEFAULT_APP_PORT
-    Project { name, entry, toolchain, app_port, has_lock: std.sys.Fs.exists("package.lock")? }
+    let ports = literal_ports(source)
+    if port_flag is .None && ports.len() > 1 {
+        fail .Refused { reason: "your source names more than one port; pass --app-port with the one the app listens on" }
+    }
+    let found: Option<u16> = if port_flag is .Some(flag) { .Some(flag) } else if ports.len() == 1 { .Some(ports[0]) } else { .None }
+    if found is .None && !source.contains("\"PORT\"") {
+        fail .Refused { reason: "cannot read the port from your source; pass --app-port with the number your app listens on" }
+    }
+    let app_port = found ?? DEFAULT_APP_PORT
+    if app_port == 0 || app_port == PROXY_PORT {
+        fail .Refused { reason: "the app cannot listen on port $app_port behind the proxy; use another, such as 8080" }
+    }
+    let gitignore = if std.sys.Fs.exists(".gitignore")? { std.sys.Fs.read_text(".gitignore")? } else { "" }
+    // Git also knows the ignores of parent and child folders.
+    let git = std.sys.command("git")
+    for arg in ["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--directory"] { git.args.push(arg.clone()) }
+    if captured(git) is .Some(listed) {
+        if (listed.status == std.sys.Exit.Code { code: 0 }) { gitignore.push("\n${anchored(listed.stdout)}") }
+    }
+    Project { name, entry, toolchain, app_port, has_lock: std.sys.Fs.exists("package.lock")?, gitignore }
 }
 
 /// The text of every `.blood` file directly in `folder`. The `.blood` cache is a folder whose
@@ -83,8 +119,19 @@ priv fn read_project(port_flag: Option<u16>) -> Project needs { std.sys.Host } f
 fn read_source(folder: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
     let source = ""
     for item in std.sys.Fs.list(folder)? {
-        if item.kind is .File && item.name.ends_with(".blood") && item.name != "package.blood" {
+        if item.kind is .File && item.name.ends_with(".blood") && item.name != "package.blood" && !item.name.ends_with("_test.blood") && !item.name.ends_with("_tests.blood") {
             source.push(std.sys.Fs.read_text("$folder/${item.name}")?)
+        }
+    }
+    source
+}
+
+/// `read_source` for `folder` and every folder under it.
+fn read_tree(folder: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let source = read_source(folder)?
+    for item in std.sys.Fs.list(folder)? {
+        if item.kind is .Dir && !item.name.starts_with(".") {
+            source.push(read_tree("$folder/${item.name}")?)
         }
     }
     source
@@ -92,11 +139,20 @@ fn read_source(folder: str) -> str needs { std.sys.Fs } fails { std.sys.IoError,
 
 priv fn write_files(project: Project) needs { std.sys.Host } fails { Stop, std.sys.IoError, std.Malformed } {
     let files = generated_files(project)
-    // Refuse before writing anything, so a refusal never leaves half a setup behind.
+    let set_up_before = std.sys.Fs.exists(".transfuse")?
+    // Decide before writing anything, so a refusal never leaves half a setup behind.
+    let owned: Vec<bool> = []
     for file in files {
-        if std.sys.Fs.exists(file.path)? && !std.sys.Fs.read_text(file.path)?.starts_with(MARKER) {
+        let theirs = std.sys.Fs.exists(file.path)? && !std.sys.Fs.read_text(file.path)?.starts_with(MARKER)
+        if theirs && file.path == ".vercelignore" {
+            if first_missing_line(file.text, std.sys.Fs.read_text(file.path)?) is .Some(line) {
+                fail .Refused { reason: "your .vercelignore would let Vercel upload ignored files; add this line to it, or the same line starting with ! to upload it: $line" }
+            }
+        } else if theirs && !set_up_before {
             fail .Refused { reason: "${file.path} already exists and is not mine; move it aside first" }
         }
+        if theirs { say("keeping your ${file.path}") }
+        owned.push(!theirs)
     }
     if std.sys.Fs.exists("vercel.json")? {
         if !std.sys.Fs.read_text("vercel.json")?.contains("\"container\"") {
@@ -106,16 +162,70 @@ priv fn write_files(project: Project) needs { std.sys.Host } fails { Stop, std.s
         std.sys.write_text("vercel.json", "{\n  \"framework\": \"container\"\n}\n")?
     }
     std.sys.Fs.make_dir_all(".transfuse")?
-    for file in files {
-        std.sys.write_text(file.path, file.text)?
+    for i in 0..files.len() {
+        if owned[i] { std.sys.write_text(files[i].path, files[i].text)? }
     }
 }
 
-priv fn link(project: Project, scope: Option<str>) needs { std.sys.Host } fails { Stop, std.sys.IoError } {
-    if std.sys.Fs.exists(".vercel/project.json")? { return }
+/// Fails early, before anything is written or created, when the Vercel CLI is missing or old.
+priv fn require_vercel() needs { std.sys.Host } fails { Stop } {
+    let asked = captured(vercel(["--version"], .None))
+    let .Some(answer) = asked else {
+        fail .Refused { reason: "could not run vercel; install it with: npm i -g vercel, then: vercel login" }
+    }
+    if (answer.status != std.sys.Exit.Code { code: 0 }) {
+        fail .Refused { reason: "could not run vercel; install it with: npm i -g vercel, then: vercel login" }
+    }
+    if major_version(answer.stdout) is .Some(major) {
+        if major < OLDEST_VERCEL {
+            fail .Refused { reason: "your Vercel CLI is too old; update it with: npm i -g vercel@latest" }
+        }
+    }
+}
+
+priv fn succeeds(move command: std.sys.Command) -> bool needs { std.sys.Host } {
+    let ran: Option<std.sys.Output> = try std.sys.Process.run(command)
+    ran is .Some(_)
+}
+
+/// Runs `command` quietly and returns what it printed, whatever its exit status.
+priv fn captured(move command: std.sys.Command) -> Option<std.sys.Output> needs { std.sys.Host } {
+    command.stdout = std.sys.Stream.Capture
+    command.stderr = std.sys.Stream.Capture
+    let ran: Option<std.sys.Output> = try std.sys.Process.run_status(command)
+    ran
+}
+
+/// Creates the project and links to it in two steps: `link` alone silently adopts a project that
+/// already has the name, and connects the folder's Git repository for a new one. Returns the team
+/// to deploy under.
+priv fn link(project: Project, scope: Option<str>) -> Option<str> needs { std.sys.Host } fails { Stop, std.sys.IoError } {
+    if std.sys.Fs.exists(".vercel/project.json")? {
+        return if scope is .Some(team) { .Some(team.clone()) } else { .None }
+    }
     let name = vercel_name(project.name)
+    let lookup = captured(vercel(["project", "inspect", name.clone()], scope))
+    let .Some(found) = lookup else { fail .Refused { reason: "could not run vercel" } }
+    if (found.status == std.sys.Exit.Code { code: 0 }) {
+        fail .Refused { reason: "a Vercel project named $name already exists; if it is this app, run: vercel link --project $name" }
+    }
+    // Only this answer means the name is free: a 403 or a network error must not.
+    if !found.stderr.contains("There is no project for") && !found.stdout.contains("There is no project for") {
+        std.sys.Stdio.eprintln(found.stderr)
+        fail .Refused { reason: "could not check whether the Vercel project $name exists" }
+    }
     say("creating the Vercel project $name")
-    run_command(vercel(["link", "--yes", "--project", name], scope))?
+    run_command(vercel(["project", "add", name.clone()], scope))?
+    // `link` refuses to choose among several teams, so name the one `add` just used.
+    let team: Option<str> = if scope is .Some(given) {
+        .Some(given.clone())
+    } else if captured(vercel(["project", "inspect", name.clone(), "--json"], scope)) is .Some(made) {
+        owner_slug(made.stdout)
+    } else {
+        .None
+    }
+    run_command(vercel(["link", "--yes", "--project", name], team))?
+    team
 }
 
 priv fn vercel(args: [str], scope: Option<str>) -> std.sys.Command {
