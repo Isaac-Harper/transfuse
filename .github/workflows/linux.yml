@@ -1,0 +1,31 @@
+name: linux
+on:
+  push:
+    paths: [cli/**, .github/workflows/linux.yml]
+  workflow_dispatch:
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+    runs-on: ${{ matrix.runner }}
+    env:
+      BLOOD_VERSION: 0.0.22
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang lld libc6-dev
+      - run: |
+          curl -fsSL "https://raw.githubusercontent.com/anomalyco/blood/v$BLOOD_VERSION/tools/install/install.sh" -o /tmp/install.sh
+          sh /tmp/install.sh --version "$BLOOD_VERSION"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - run: blood test && blood build --release -o "$GITHUB_WORKSPACE/transfuse-linux-${{ matrix.arch }}"
+        working-directory: cli
+      - run: ./transfuse-linux-${{ matrix.arch }} --help
+      - uses: actions/upload-artifact@v4
+        with:
+          name: transfuse-linux-${{ matrix.arch }}
+          path: transfuse-linux-${{ matrix.arch }}
