@@ -58,6 +58,8 @@ pub fn page() -> http.SafeHtml {
     b.elem("p", [], "Early software. Not affiliated with Vercel or the makers of Blood.")
     b.close("footer")
     b.raw(SCRIPT)
+    // Vercel serves this path itself once Web Analytics is on for the project.
+    b.raw("<script defer src=\"/_vercel/insights/script.js\"></script>")
     b.close("body")
     b.raw("</html>")
     b.finish()
