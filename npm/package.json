@@ -1,6 +1,6 @@
 {
   "name": "transfuse-cli",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Deploy a Blood web app to Vercel with one command",
   "keywords": [
     "blood",

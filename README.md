@@ -5,7 +5,7 @@ Deploys a Blood web app to Vercel with one command.
     npm i -g transfuse-cli
 
     cd your-blood-app
-    transfuse            # preview
+    transfuse            # preview, once a --prod deploy exists
     transfuse --prod     # Production (a new project's first deploy must be this)
     transfuse --init     # write the deploy files only
 

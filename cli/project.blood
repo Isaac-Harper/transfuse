@@ -117,6 +117,11 @@ pub fn first_alias(json: str) -> Option<str> {
     .Some(list[1].clone())
 }
 
+/// Whether `vercel ls --format json` lists a deployment that finished.
+pub fn has_ready_deployment(json: str) -> bool {
+    json.contains("\"READY\"")
+}
+
 /// The major number in the output of `vercel --version`.
 pub fn major_version(output: str) -> Option<u16> {
     for word in output.trim().split(" ") {

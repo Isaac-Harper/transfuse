@@ -53,6 +53,7 @@ priv fn deploy(args: Arguments) needs { std.sys.Host } fails { Stop, std.sys.IoE
         return
     }
     let scope = link(project, args.scope)?
+    if !args.prod { require_production(scope)? }
     say(if args.prod { "deploying to Production" } else { "deploying a preview" })
     let command = vercel(["deploy", "--yes"], scope)
     // Naming the project makes a stale link fail instead of creating or adopting another one.
@@ -94,6 +95,19 @@ priv fn check_live(url: str, scope: Option<str>) needs { std.sys.Host } fails { 
         fail .Refused { reason: "https://$address is deployed but not answering ($status); see why with: vercel logs $url" }
     }
     say("live at https://$address")
+}
+
+/// Vercel makes a project's first deployment Production, and so public, even without `--prod`.
+priv fn require_production(scope: Option<str>) needs { std.sys.Host } fails { Stop } {
+    let listing = captured(vercel(["ls", "--environment", "production", "--format", "json"], scope))
+    let .Some(found) = listing else { fail .Refused { reason: "could not run vercel" } }
+    if (found.status != std.sys.Exit.Code { code: 0 }) {
+        std.sys.Stdio.eprintln(found.stderr)
+        fail .Refused { reason: "could not check for an earlier Production deploy" }
+    }
+    if !has_ready_deployment(found.stdout) {
+        fail .Refused { reason: "this project has no Production deployment yet, so Vercel would make this one public; run transfuse --prod" }
+    }
 }
 
 priv fn read_project(port_flag: Option<u16>) -> Project needs { std.sys.Host } fails { Stop, std.sys.IoError, std.Malformed } {

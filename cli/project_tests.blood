@@ -112,3 +112,9 @@ test "finds the deployment address and its public alias" {
     assert first_alias("{\"aliases\": [\n \"shop.dev\",\n \"shop.vercel.app\"\n ]}") == .Some("shop.dev")
     assert first_alias("{\"aliases\": []}") == .None
 }
+
+test "only a finished deployment counts as an earlier Production deploy" {
+    assert !has_ready_deployment("{\n  \"deployments\": [],\n  \"contextName\": \"team\"\n}")
+    assert !has_ready_deployment("{\"deployments\": [{\"state\": \"ERROR\"}]}")
+    assert has_ready_deployment("{\"deployments\": [{\"state\": \"READY\"}]}")
+}
