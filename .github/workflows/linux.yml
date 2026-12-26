@@ -14,7 +14,7 @@ jobs:
             arch: aarch64
     runs-on: ${{ matrix.runner }}
     env:
-      BLOOD_VERSION: 0.0.22
+      BLOOD_VERSION: 0.0.23
     steps:
       - uses: actions/checkout@v4
       # Built on an old Ubuntu so the binary runs on old glibc; Blood needs a newer Clang than it ships.

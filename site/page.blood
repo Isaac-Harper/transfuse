@@ -24,24 +24,24 @@ pub fn install_script() -> str {
     out
 }
 
-pub fn page() -> http.SafeHtml {
-    let b = http.HtmlBuf.new()
-    b.raw("<!doctype html><html lang=\"en\">")
+pub fn page() -> html.Html {
+    let b = html.Buffer.new()
+    b.raw_trusted("<!doctype html><html lang=\"en\">")
     b.open("head", [])
-    b.void_elem("meta", [("charset", "utf-8")])
-    b.void_elem("meta", [("name", "viewport"), ("content", "width=device-width, initial-scale=1")])
-    b.elem("title", [], "transfuse: deploy Blood in one command")
-    b.void_elem("meta", [("name", "description"), ("content", "transfuse puts a Blood web app on your own Vercel account from one command. Early software for Apple silicon Macs and Linux.")])
-    b.void_elem("meta", [("property", "og:title"), ("content", "Deploy Blood in one command")])
-    b.void_elem("meta", [("property", "og:description"), ("content", "Your Blood web app on your own Vercel account, from one command.")])
-    b.void_elem("meta", [("property", "og:url"), ("content", "$ORIGIN/")])
-    b.void_elem("meta", [("property", "og:image"), ("content", "$ORIGIN/card.png")])
-    b.void_elem("meta", [("name", "twitter:card"), ("content", "summary_large_image")])
-    b.void_elem("link", [("rel", "canonical"), ("href", "$ORIGIN/")])
-    b.void_elem("meta", [("name", "color-scheme"), ("content", "light dark")])
-    b.void_elem("link", [("rel", "icon"), ("href", FAVICON)])
-    b.raw(FONTS)
-    b.raw(STYLE)
+    b.void_element("meta", [("charset", "utf-8")])
+    b.void_element("meta", [("name", "viewport"), ("content", "width=device-width, initial-scale=1")])
+    b.element("title", [], "transfuse: deploy Blood in one command")
+    b.void_element("meta", [("name", "description"), ("content", "transfuse puts a Blood web app on your own Vercel account from one command. Early software for Apple silicon Macs and Linux.")])
+    b.void_element("meta", [("property", "og:title"), ("content", "Deploy Blood in one command")])
+    b.void_element("meta", [("property", "og:description"), ("content", "Your Blood web app on your own Vercel account, from one command.")])
+    b.void_element("meta", [("property", "og:url"), ("content", "$ORIGIN/")])
+    b.void_element("meta", [("property", "og:image"), ("content", "$ORIGIN/card.png")])
+    b.void_element("meta", [("name", "twitter:card"), ("content", "summary_large_image")])
+    b.void_element("link", [("rel", "canonical"), ("href", "$ORIGIN/")])
+    b.void_element("meta", [("name", "color-scheme"), ("content", "light dark")])
+    b.void_element("link", [("rel", "icon"), ("href", FAVICON)])
+    b.raw_trusted(FONTS)
+    b.raw_trusted(STYLE)
     b.close("head")
     b.open("body", [])
     header(mut b)
@@ -54,90 +54,96 @@ pub fn page() -> http.SafeHtml {
     closing(mut b)
     b.close("main")
     b.open("footer", [("class", "wrap foot small muted")])
-    b.elem("p", [], "This page is a Blood server, built with Blood's HTML builder and deployed with transfuse.")
-    b.elem("p", [], "Early software. Not affiliated with Vercel or the makers of Blood.")
+    b.element("p", [], "This page is a Blood server, built with Blood's HTML builder and deployed with transfuse.")
+    b.element("p", [], "Early software. Not affiliated with Vercel or the makers of Blood.")
     b.close("footer")
-    b.raw(SCRIPT)
+    b.raw_trusted(SCRIPT)
     // Vercel serves this path itself once Web Analytics is on for the project.
-    b.raw("<script defer src=\"/_vercel/insights/script.js\"></script>")
+    b.raw_trusted("<script defer src=\"/_vercel/insights/script.js\"></script>")
     b.close("body")
-    b.raw("</html>")
+    b.raw_trusted("</html>")
     b.finish()
 }
 
-fn header(mut b: http.HtmlBuf) {
+fn header(mut b: html.Buffer) {
     b.open("header", [("class", "wrap nav")])
     b.open("a", [("class", "brand"), ("href", "#top"), ("aria-label", "transfuse home")])
-    b.raw(MARK)
+    b.raw_trusted(MARK)
     b.text("transfuse")
     b.close("a")
     b.open("nav", [("class", "nav__links"), ("aria-label", "Primary")])
-    b.elem("a", [("href", "#how")], "How it works")
-    b.elem("a", [("href", "#faq")], "Questions")
+    b.element("a", [("href", "#how")], "How it works")
+    b.element("a", [("href", "#faq")], "Questions")
     b.open("button", [("class", "theme"), ("type", "button"), ("hidden", ""), ("aria-label", "Switch theme")])
-    b.raw(THEME_ICON)
+    b.raw_trusted(THEME_ICON)
     b.close("button")
-    b.elem("a", [("class", "btn"), ("href", "#install")], "Install")
+    b.element("a", [("class", "btn"), ("href", "#install")], "Install")
     b.close("nav")
     b.open("details", [("class", "menu")])
-    b.elem("summary", [], "Menu")
+    b.element("summary", [], "Menu")
     b.open("nav", [("class", "menu__panel"), ("aria-label", "Mobile")])
-    b.elem("a", [("href", "#how")], "How it works")
-    b.elem("a", [("href", "#faq")], "Questions")
-    b.elem("a", [("class", "btn btn--solid"), ("href", "#install")], "Install")
+    b.element("a", [("href", "#how")], "How it works")
+    b.element("a", [("href", "#faq")], "Questions")
+    b.element("a", [("class", "btn btn--solid"), ("href", "#install")], "Install")
     b.close("nav")
     b.close("details")
     b.close("header")
 }
 
-fn install_slab(mut b: http.HtmlBuf, id: str) {
+fn install_slab(mut b: html.Buffer, id: str) {
     b.open("div", [("class", "slab__head label")])
-    b.elem("span", [], "Install")
-    b.elem("span", [], "macOS and Linux")
+    b.element("span", [], "Install")
+    b.element("span", [], "macOS and Linux")
     b.close("div")
     b.open("div", [("class", "slab__row")])
-    b.elem("code", [("class", "slab__cmd"), ("id", id.clone())], install_command())
-    b.elem("button", [("class", "copy"), ("type", "button"), ("data-copy", id.clone()), ("aria-live", "polite"), ("hidden", "")], "Copy")
+    b.element("code", [("class", "slab__cmd"), ("id", id.clone())], install_command())
+    b.element("button", [("class", "copy"), ("type", "button"), ("data-copy", id.clone()), ("aria-live", "polite"), ("hidden", "")], "Copy")
     b.close("div")
 }
 
-fn section_head(mut b: http.HtmlBuf, label: str, id: str, title: str) {
-    b.elem("p", [("class", "label eyebrow")], label)
-    b.elem("h2", [("class", "h2"), ("id", id.clone())], title)
+fn section_head(mut b: html.Buffer, label: str, id: str, title: str) {
+    b.element("p", [("class", "label eyebrow")], label)
+    b.element("h2", [("class", "h2"), ("id", id.clone())], title)
 }
 
-fn hero(mut b: http.HtmlBuf) {
+fn hero(mut b: html.Buffer) {
     b.open("section", [("class", "wrap hero"), ("aria-labelledby", "h1")])
-    b.elem("p", [("class", "label eyebrow rise"), ("style", "--i:0")], "This page is a Blood server, deployed with transfuse")
-    b.elem("h1", [("id", "h1"), ("class", "display rise"), ("style", "--i:1")], "Deploy Blood in one command.")
+    b.raw_trusted("<p class=\"label eyebrow rise\" style=\"--i:0\">")
+    b.text("This page is a Blood server, deployed with transfuse")
+    b.raw_trusted("</p>")
+    b.raw_trusted("<h1 id=\"h1\" class=\"display rise\" style=\"--i:1\">")
+    b.text("Deploy Blood in one command.")
+    b.raw_trusted("</h1>")
     b.open("div", [("class", "hero__grid")])
-    b.elem("p", [("class", "lead rise"), ("style", "--i:2; grid-area: lead")], "transfuse takes the Blood server in your folder and puts it online, with HTTPS, on your own Vercel account. No Dockerfile to write. No proxy to configure.")
-    b.open("div", [("class", "slab slab--lg rise"), ("id", "install"), ("style", "--i:3; grid-area: slab")])
+    b.raw_trusted("<p class=\"lead rise\" style=\"--i:2; grid-area: lead\">")
+    b.text("transfuse takes the Blood server in your folder and puts it online, with HTTPS, on your own Vercel account. No Dockerfile to write. No proxy to configure.")
+    b.raw_trusted("</p>")
+    b.raw_trusted("<div class=\"slab slab--lg rise\" id=\"install\" style=\"--i:3; grid-area: slab\">")
     install_slab(mut b, "cmd-hero")
     b.close("div")
-    b.open("p", [("class", "meta small rise"), ("style", "--i:4; grid-area: meta")])
-    b.elem("span", [("class", "chip label chip--ink")], "Early software")
+    b.raw_trusted("<p class=\"meta small rise\" style=\"--i:4; grid-area: meta\">")
+    b.element("span", [("class", "chip label chip--ink")], "Early software")
     b.open("span", [("class", "muted")])
     b.text("Apple silicon Macs and Linux. ")
-    b.elem("a", [("href", "/install.sh")], "Read the install script")
+    b.element("a", [("href", "/install.sh")], "Read the install script")
     b.text(". Or with npm: ")
-    b.elem("code", [], "npm i -g transfuse-cli")
+    b.element("code", [], "npm i -g transfuse-cli")
     b.close("span")
     b.close("p")
-    b.open("figure", [("class", "panel rise"), ("style", "--i:5; grid-area: term")])
+    b.raw_trusted("<figure class=\"panel rise\" style=\"--i:5; grid-area: term\">")
     b.open("figcaption", [("class", "panel__bar label")])
-    b.elem("span", [], "~/transfuse_demo")
-    b.elem("span", [], "Output")
+    b.element("span", [], "~/transfuse_demo")
+    b.element("span", [], "Output")
     b.close("figcaption")
     b.open("pre", [("class", "wrap-lines")])
-    b.raw(TERMINAL)
+    b.raw_trusted(TERMINAL)
     b.close("pre")
     b.close("figure")
     b.close("div")
     b.close("section")
 }
 
-fn steps(mut b: http.HtmlBuf) {
+fn steps(mut b: html.Buffer) {
     b.open("section", [("class", "section band-wash"), ("id", "how"), ("aria-labelledby", "how-h")])
     b.open("div", [("class", "wrap")])
     b.open("div", [("class", "head")])
@@ -150,10 +156,10 @@ fn steps(mut b: http.HtmlBuf) {
         ("Step 3", "Keep going", "After the first deploy, leave off the flag for a private preview of each change. Add it again to update the public site.", "transfuse"),
     ] {
         b.open("li", [("class", "step")])
-        b.elem("span", [("class", "label step__n")], step.0)
-        b.elem("h3", [("class", "h3")], step.1)
-        b.elem("p", [("class", "muted")], step.2)
-        b.elem("code", [("class", "cmd")], step.3)
+        b.element("span", [("class", "label step__n")], step.0)
+        b.element("h3", [("class", "h3")], step.1)
+        b.element("p", [("class", "muted")], step.2)
+        b.element("code", [("class", "cmd")], step.3)
         b.close("li")
     }
     b.close("ol")
@@ -161,23 +167,23 @@ fn steps(mut b: http.HtmlBuf) {
     b.close("section")
 }
 
-fn chores(mut b: http.HtmlBuf) {
+fn chores(mut b: html.Buffer) {
     b.open("section", [("class", "section"), ("aria-labelledby", "chores-h")])
     b.open("div", [("class", "wrap")])
     b.open("div", [("class", "head")])
     section_head(mut b, "Skipped", "chores-h", "The parts you no longer do by hand.")
-    b.elem("p", [("class", "muted")], "Each of these can sink a first deploy.")
+    b.element("p", [("class", "muted")], "Each of these can sink a first deploy.")
     b.close("div")
     b.open("div", [("class", "chores")])
     for chore in [
         ("Write a Dockerfile", "It builds your app with the same Blood version you have installed, and fetches your locked packages."),
         ("Work out the port", "It reads http.serve(8080) from your source. When it cannot tell, it asks instead of guessing."),
-        ("Chase a 431 error", "Blood's server rejects more than 32 request headers, which a browser can exceed. A small proxy passes on the common ones."),
+        ("Chase a 431 error", "Blood's server rejects more than 32 request headers by default, which a browser can exceed. A small proxy passes on the common ones."),
         ("Hit a 502 on a cold start", "The proxy waits until your app is listening before it takes traffic."),
     ] {
         b.open("article", [("class", "chore")])
-        b.elem("h3", [("class", "h3")], chore.0)
-        b.elem("p", [], chore.1)
+        b.element("h3", [("class", "h3")], chore.0)
+        b.element("p", [], chore.1)
         b.close("article")
     }
     b.close("div")
@@ -185,34 +191,34 @@ fn chores(mut b: http.HtmlBuf) {
     b.close("section")
 }
 
-fn app(mut b: http.HtmlBuf) {
+fn app(mut b: html.Buffer) {
     b.open("section", [("class", "section band-wash"), ("aria-labelledby", "app-h")])
     b.open("div", [("class", "wrap app")])
     b.open("div", [("class", "app__copy")])
     section_head(mut b, "Nothing hidden", "app-h", "This is a whole app.")
-    b.elem("p", [("class", "muted")], "An ordinary Blood server. Nothing in it knows about Vercel. Put both files in one folder, then run blood pkg lock.")
-    b.elem("p", [("class", "muted")], "transfuse writes its setup next to your code, where you can read it and change hosts later:")
+    b.element("p", [("class", "muted")], "An ordinary Blood server. Nothing in it knows about Vercel. Put both files in one folder, then run blood pkg lock.")
+    b.element("p", [("class", "muted")], "transfuse writes its setup next to your code, where you can read it and change hosts later:")
     b.open("ul", [("class", "files")])
     for file in ["Dockerfile", ".dockerignore", ".vercelignore", "vercel.json", ".transfuse/nginx.conf", ".transfuse/start.sh"] {
-        b.elem("li", [], file)
+        b.element("li", [], file)
     }
     b.close("ul")
-    b.elem("p", [("class", "muted")], "To keep your own edits, delete the generated-by line at the top of a file.")
+    b.element("p", [("class", "muted")], "To keep your own edits, delete the generated-by line at the top of a file.")
     b.close("div")
     b.open("figure", [("class", "panel")])
     for file in [("main.blood", EXAMPLE), ("package.blood", MANIFEST)] {
         b.open("figcaption", [("class", "panel__bar label")])
-        b.elem("span", [], file.0)
-        b.elem("span", [], "Blood")
+        b.element("span", [], file.0)
+        b.element("span", [], "Blood")
         b.close("figcaption")
-        b.elem("pre", [("class", "wrap-lines")], file.1)
+        b.element("pre", [("class", "wrap-lines")], file.1)
     }
     b.close("figure")
     b.close("div")
     b.close("section")
 }
 
-fn questions(mut b: http.HtmlBuf) {
+fn questions(mut b: html.Buffer) {
     b.open("section", [("class", "section"), ("id", "faq"), ("aria-labelledby", "faq-h")])
     b.open("div", [("class", "wrap faq-wrap")])
     section_head(mut b, "Questions", "faq-h", "Fair questions.")
@@ -229,8 +235,8 @@ fn questions(mut b: http.HtmlBuf) {
         ("How do I remove it?", "Delete ~/.local/bin/transfuse, and the files listed above from your project."),
     ] {
         b.open("details", [])
-        b.elem("summary", [], item.0)
-        b.elem("p", [], item.1)
+        b.element("summary", [], item.0)
+        b.element("p", [], item.1)
         b.close("details")
     }
     b.close("div")
@@ -238,10 +244,10 @@ fn questions(mut b: http.HtmlBuf) {
     b.close("section")
 }
 
-fn closing(mut b: http.HtmlBuf) {
+fn closing(mut b: html.Buffer) {
     b.open("section", [("class", "band-red cta"), ("aria-labelledby", "cta-h")])
     b.open("div", [("class", "wrap")])
-    b.elem("h2", [("class", "h2"), ("id", "cta-h")], "Put something online tonight.")
+    b.element("h2", [("class", "h2"), ("id", "cta-h")], "Put something online tonight.")
     b.open("div", [("class", "slab slab--inverse")])
     install_slab(mut b, "cmd-cta")
     b.close("div")

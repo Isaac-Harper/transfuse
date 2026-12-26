@@ -50,6 +50,7 @@ test "the page shows the install command and escapes it once" {
     let html = page().into_str()
     assert html.contains("/install.sh | sh</code>")
     assert html.contains("Deploy Blood in one command.")
+    assert html.contains("style=\"--i:5; grid-area: term\"")
     assert install_script().contains("$ORIGIN/transfuse-$$target")
     assert install_script().contains("target=linux-aarch64")
 }

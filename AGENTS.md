@@ -9,9 +9,9 @@ One command that deploys a Blood web app to Vercel as a container. See README.md
 - A project's first deployment is Production even without `--prod`: a preview needs a READY Production deployment first.
 - Vercel reads `.vercelignore` only, not `.gitignore`: keep secrets out through it.
 - A port is never guessed: read it, or refuse and ask for `--app-port`.
-- Blood's server allows 32 header fields, so the nginx template forwards a fixed list, never everything.
+- Blood's server allows 32 header fields, by default (apps can raise it since 0.0.23), so the nginx template forwards a fixed list, never everything.
 - Values from `package.blood` reach the Dockerfile only after `is_plain_name`.
-- Released Blood has no `pkg/html`; HTML is built with `http.HtmlBuf`. The source checkout is ahead of releases.
+- HTML is built with `html.Buffer` from `pkg/html` (Blood 0.0.23). The source checkout can be ahead of releases.
 
 ## Check
 
